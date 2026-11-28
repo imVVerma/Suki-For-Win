@@ -18,12 +18,68 @@ use tauri_plugin_autostart::MacosLauncher;
 use windows::Win32::Foundation::HWND;
 #[cfg(target_os = "windows")]
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetForegroundWindow, GetWindowLongW, GetWindowTextW, SetWindowLongW, GWL_EXSTYLE,
-    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    GetForegroundWindow, GetWindowLongW, GetWindowTextW, GetWindowThreadProcessId,
+    SetWindowLongW, GWL_EXSTYLE, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
 };
+
+const KEYRING_SERVICE: &str = "com.suki.windows";
+const KEYRING_USER: &str = "groq_api_key";
+
+const DEFAULT_DONT_LOG_KEYWORDS: &[&str] = &[
+    "1password", "bitwarden", "keepass", "lastpass", "dashlane",
+    "bank", "chase", "wells fargo", "paypal", "vault"
+];
 
 /// Global in-memory storage for the user's Groq API key
 pub struct ApiKeyStore(pub Mutex<String>);
+
+/// Stores the last focused external application window so Suki HUD clicks never pollute context
+#[derive(Clone, Debug)]
+pub struct LastExternalWindow {
+    pub title: String,
+    pub hwnd: isize,
+}
+
+pub struct ActiveWindowStore(pub Mutex<LastExternalWindow>);
+
+fn is_internal_window(title: &str) -> bool {
+    let lower = title.trim().to_lowercase();
+    if lower.is_empty() {
+        return true;
+    }
+    lower == "suki"
+        || lower.contains("suki hud")
+        || lower.contains("suki — voice intelligence")
+        || lower.contains("suki - voice intelligence")
+        || lower.contains("suki for windows")
+}
+
+#[cfg(target_os = "windows")]
+pub fn query_current_foreground_window() -> Option<(String, isize)> {
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.0.is_null() {
+            return None;
+        }
+
+        // Check if window belongs to Suki process
+        let mut pid: u32 = 0;
+        let _ = GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        if pid == std::process::id() {
+            return None;
+        }
+
+        let mut buf = [0u16; 512];
+        let len = GetWindowTextW(hwnd, &mut buf);
+        if len > 0 {
+            let title = String::from_utf16_lossy(&buf[..len as usize]).trim().to_string();
+            if !title.is_empty() && !is_internal_window(&title) {
+                return Some((title, hwnd.0 as isize));
+            }
+        }
+    }
+    None
+}
 
 /// Makes the Floating HUD never steal focus from VS Code / Browser when shown
 #[cfg(target_os = "windows")]
@@ -41,32 +97,66 @@ fn make_window_non_activating(window: &WebviewWindow) {
     }
 }
 
-/// Reads the currently focused window title (e.g. "main.rs - Suki-Win - Visual Studio Code")
+/// Reads the currently focused window title, falling back to cached external window
 #[tauri::command]
-fn get_active_window_context() -> String {
+fn get_active_window_context(window_store: State<'_, ActiveWindowStore>) -> String {
     #[cfg(target_os = "windows")]
-    unsafe {
-        let hwnd = GetForegroundWindow();
-        let mut buf = [0u16; 512];
-        let len = GetWindowTextW(hwnd, &mut buf);
-        if len > 0 {
-            return String::from_utf16_lossy(&buf[..len as usize]);
+    if let Some((title, hwnd)) = query_current_foreground_window() {
+        if let Ok(mut guard) = window_store.0.lock() {
+            guard.title = title.clone();
+            guard.hwnd = hwnd;
+        }
+        return title;
+    }
+
+    if let Ok(guard) = window_store.0.lock() {
+        if !guard.title.is_empty() {
+            return guard.title.clone();
         }
     }
-    "Unknown Window".to_string()
+    "Desktop".to_string()
 }
 
 #[tauri::command]
 fn set_api_key(store: State<'_, ApiKeyStore>, key: String) -> Result<(), String> {
+    let trimmed = key.trim().to_string();
+    // 1. Securely persist in Windows Credential Manager
+    if let Ok(entry) = keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER) {
+        if trimmed.is_empty() {
+            let _ = entry.delete_credential();
+        } else {
+            let _ = entry.set_password(&trimmed);
+        }
+    }
+    // 2. Keep fast in-memory copy
     let mut guard = store.0.lock().map_err(|e| e.to_string())?;
-    *guard = key.trim().to_string();
+    *guard = trimmed;
     Ok(())
 }
 
 #[tauri::command]
 fn get_api_key(store: State<'_, ApiKeyStore>) -> Result<String, String> {
-    let guard = store.0.lock().map_err(|e| e.to_string())?;
-    Ok(guard.clone())
+    // 1. Return in-memory copy if already populated
+    if let Ok(guard) = store.0.lock() {
+        if !guard.is_empty() {
+            return Ok(guard.clone());
+        }
+    }
+    // 2. Read from Windows Credential Manager
+    if let Ok(entry) = keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER) {
+        if let Ok(pw) = entry.get_password() {
+            if let Ok(mut guard) = store.0.lock() {
+                *guard = pw.clone();
+            }
+            return Ok(pw);
+        }
+    }
+    Ok(String::new())
+}
+
+#[tauri::command]
+fn list_input_devices() -> Result<Vec<String>, String> {
+    audio::list_input_devices()
 }
 
 #[tauri::command]
@@ -78,12 +168,53 @@ fn is_recording(recorder: State<'_, audio::AudioRecorder>) -> bool {
 fn start_recording(
     app: tauri::AppHandle,
     recorder: State<'_, audio::AudioRecorder>,
+    window_store: State<'_, ActiveWindowStore>,
+    device_name: Option<String>,
 ) -> Result<(), String> {
+    // Capture the active external window BEFORE HUD shows or grabs focus
+    #[cfg(target_os = "windows")]
+    if let Some((title, hwnd)) = query_current_foreground_window() {
+        if let Ok(mut guard) = window_store.0.lock() {
+            guard.title = title;
+            guard.hwnd = hwnd;
+        }
+    }
+
+    if let Err(e) = recorder.start(device_name) {
+        if let Some(hud) = app.get_webview_window("hud") {
+            let _ = hud.show();
+        }
+        let _ = app.emit("hud-state", serde_json::json!({ "mode": "error", "message": e }));
+        return Err(e);
+    }
+
     if let Some(hud) = app.get_webview_window("hud") {
         let _ = hud.show();
     }
     let _ = app.emit("hud-state", serde_json::json!({ "mode": "recording" }));
-    recorder.start()
+
+    // Auto-stop at 5 minutes (300 seconds) with a clear user message
+    let app_handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(300)).await;
+        if let Some(rec) = app_handle.try_state::<audio::AudioRecorder>() {
+            if rec.is_recording() {
+                let _ = rec.cancel();
+                if let Some(hud) = app_handle.get_webview_window("hud") {
+                    let _ = hud.hide();
+                }
+                let _ = app_handle.emit("hud-state", serde_json::json!({ "mode": "idle" }));
+                let _ = app_handle.emit(
+                    "hud-warning",
+                    serde_json::json!({
+                        "message": "Recording reached 5-minute limit and was automatically stopped."
+                    }),
+                );
+            }
+        }
+    });
+
+    Ok(())
 }
 
 #[tauri::command]
@@ -98,6 +229,7 @@ fn cancel_recording(
     let _ = app.emit("hud-state", serde_json::json!({ "mode": "idle" }));
     Ok(())
 }
+
 
 #[derive(serde::Deserialize, serde::Serialize, Clone, Debug)]
 pub struct ToneProfileRule {
@@ -122,9 +254,16 @@ async fn stop_and_transcribe(
     recorder: State<'_, audio::AudioRecorder>,
     db: State<'_, Mutex<rusqlite::Connection>>,
     key_store: State<'_, ApiKeyStore>,
+    window_store: State<'_, ActiveWindowStore>,
     api_key: Option<String>,
     custom_vocab: Option<String>,
     tone_rules: Option<Vec<ToneProfileRule>>,
+    language: Option<String>,
+    cleanup_level: Option<String>,
+    style_preset: Option<String>,
+    transform_mode: Option<String>,
+    dont_log_keywords: Option<Vec<String>>,
+    send_window_title: Option<bool>,
 ) -> Result<db::DictationEntry, String> {
     // 1. Resolve API key from argument or stored state
     let effective_key = match api_key.filter(|k| !k.trim().is_empty()) {
@@ -136,67 +275,118 @@ async fn stop_and_transcribe(
     };
 
     if effective_key.trim().is_empty() {
-        let _ = app.emit("hud-state", serde_json::json!({ "mode": "error" }));
-        return Err("Please enter your Groq API key in Settings first.".to_string());
+        let msg = "Please enter your Groq API key in Settings first.".to_string();
+        let _ = app.emit("hud-state", serde_json::json!({ "mode": "error", "message": msg }));
+        return Err(msg);
     }
 
     let vocab_str = custom_vocab.unwrap_or_default();
 
-    // 2. Grab the active window title BEFORE anything changes
-    let active_app = get_active_window_context();
+    // 2. Grab the active window title AND target window HWND BEFORE anything changes
+    let (active_app, target_hwnd) = {
+        #[cfg(target_os = "windows")]
+        if let Some((t, h)) = query_current_foreground_window() {
+            if let Ok(mut guard) = window_store.0.lock() {
+                guard.title = t;
+                guard.hwnd = h;
+            }
+        }
+        let guard = window_store.0.lock().map_err(|e| e.to_string())?;
+        (guard.title.clone(), guard.hwnd)
+    };
+
+    let allow_window_title = send_window_title.unwrap_or(true);
+    let app_for_llm = if allow_window_title {
+        active_app.clone()
+    } else {
+        "Text Editor".to_string()
+    };
 
     // Match the active window title against the user's Per-App Tone Profiles!
-    let matched_style = tone_rules
-        .as_deref()
-        .map(|rules| resolve_style_for_window(&active_app, rules))
-        .unwrap_or_default();
+    let matched_style = if allow_window_title {
+        tone_rules
+            .as_deref()
+            .map(|rules| resolve_style_for_window(&active_app, rules))
+            .unwrap_or_default()
+    } else {
+        String::new()
+    };
 
     // 3. Notify HUD to show processing spinner
     let _ = app.emit("hud-state", serde_json::json!({ "mode": "processing" }));
 
     // 4. Stop audio capture and get in-memory 16kHz WAV bytes
     let (wav_bytes, duration_sec) = recorder.stop().map_err(|e| {
-        let _ = app.emit("hud-state", serde_json::json!({ "mode": "error" }));
+        let _ = app.emit("hud-state", serde_json::json!({ "mode": "error", "message": e }));
         e
     })?;
 
-    // 5. Transcribe with Whisper-Large-V3-Turbo (with acoustic prompt bias) & Polish with LLM (with dictionary rules and active tone profile)
-    let raw_text = match groq::transcribe_wav_bytes(&effective_key, wav_bytes, &vocab_str).await {
+    // 5. Transcribe with Whisper-Large-V3-Turbo (with acoustic prompt bias and optional language pinning) & Polish with LLM
+    let raw_text = match groq::transcribe_wav_bytes(&effective_key, wav_bytes, &vocab_str, language).await {
         Ok(t) => t,
         Err(e) => {
-            let _ = app.emit("hud-state", serde_json::json!({ "mode": "error" }));
+            let _ = app.emit("hud-state", serde_json::json!({ "mode": "error", "message": e }));
             return Err(e);
         }
     };
 
-    let polished_text = groq::polish_transcript(
+    let polished_text = match groq::polish_transcript(
         &effective_key,
         &raw_text,
-        &active_app,
+        &app_for_llm,
         &vocab_str,
         &matched_style,
+        cleanup_level.as_deref(),
+        style_preset.as_deref(),
+        transform_mode.as_deref(),
     )
     .await
-    .unwrap_or_else(|_| raw_text.clone());
+    {
+        Ok(text) => text,
+        Err(e) => {
+            eprintln!("Groq polish failed: {e}. Falling back to raw transcript.");
+            let _ = app.emit(
+                "hud-warning",
+                serde_json::json!({ "message": format!("Polish failed: {e}. Raw text pasted.") }),
+            );
+            raw_text.clone()
+        }
+    };
 
-    // 6. Hide HUD and inject text directly into the active window
+    // 6. Hide HUD and inject text directly into the target external window
     if let Some(hud) = app.get_webview_window("hud") {
         let _ = hud.hide();
     }
     let _ = app.emit("hud-state", serde_json::json!({ "mode": "idle" }));
-    let _ = injector::inject_text_at_cursor(&polished_text);
+    let _ = injector::inject_text_at_cursor(&polished_text, Some(target_hwnd));
 
-    // 7. Save to %APPDATA% SQLite history
-    db::insert_dictation(
-        db,
-        raw_text.clone(),
-        polished_text.clone(),
-        active_app.clone(),
-        duration_sec,
-    )?;
+    // 7. Check if this application is on the "don't log" sensitive list
+    let lower_app = active_app.to_lowercase();
+    let is_sensitive_app = {
+        let in_default = DEFAULT_DONT_LOG_KEYWORDS
+            .iter()
+            .any(|kw| lower_app.contains(kw));
+        let in_custom = dont_log_keywords
+            .as_deref()
+            .unwrap_or(&[])
+            .iter()
+            .any(|kw| !kw.trim().is_empty() && lower_app.contains(&kw.to_lowercase()));
+        in_default || in_custom
+    };
 
-    // 8. Notify Dashboard to refresh timeline
-    let _ = app.emit("dictation-added", ());
+    if !is_sensitive_app {
+        // Save to %APPDATA% SQLite history
+        db::insert_dictation(
+            db,
+            raw_text.clone(),
+            polished_text.clone(),
+            active_app.clone(),
+            duration_sec,
+        )?;
+        let _ = app.emit("dictation-added", ());
+    } else {
+        eprintln!("Sensitive application detected ('{active_app}'). History logging skipped for privacy.");
+    }
 
     let word_count = polished_text.split_whitespace().count() as i64;
     Ok(db::DictationEntry {
@@ -208,6 +398,28 @@ async fn stop_and_transcribe(
         duration_sec,
         word_count,
     })
+}
+
+#[tauri::command]
+async fn run_text_transform(
+    key_store: State<'_, ApiKeyStore>,
+    api_key: Option<String>,
+    text: String,
+    mode: String,
+) -> Result<String, String> {
+    let effective_key = match api_key.filter(|k| !k.trim().is_empty()) {
+        Some(k) => k,
+        None => {
+            let guard = key_store.0.lock().map_err(|e| e.to_string())?;
+            guard.clone()
+        }
+    };
+
+    if effective_key.trim().is_empty() {
+        return Err("Please enter your Groq API key in Settings first.".to_string());
+    }
+
+    groq::run_text_transform(&effective_key, &text, &mode).await
 }
 
 #[tauri::command]
@@ -277,9 +489,34 @@ fn main() {
             let conn = db::init_db(&db_path).expect("Failed to initialize SQLite database");
             app.manage(Mutex::new(conn));
 
-            // 6. Initialize in-memory audio engine & API key store
+            // 6. Initialize in-memory audio engine, API key store & active window store
             app.manage(audio::AudioRecorder::new());
-            app.manage(ApiKeyStore(Mutex::new(String::new())));
+            let initial_key = keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER)
+                .ok()
+                .and_then(|e| e.get_password().ok())
+                .unwrap_or_default();
+            app.manage(ApiKeyStore(Mutex::new(initial_key)));
+            app.manage(ActiveWindowStore(Mutex::new(LastExternalWindow {
+                title: "Desktop".to_string(),
+                hwnd: 0,
+            })));
+
+            // Background thread to poll the foreground window every 250ms and cache external windows
+            let app_handle_for_tracker = app.handle().clone();
+            std::thread::spawn(move || {
+                loop {
+                    std::thread::sleep(std::time::Duration::from_millis(250));
+                    #[cfg(target_os = "windows")]
+                    if let Some((title, hwnd)) = query_current_foreground_window() {
+                        if let Some(store) = app_handle_for_tracker.try_state::<ActiveWindowStore>() {
+                            if let Ok(mut guard) = store.0.lock() {
+                                guard.title = title;
+                                guard.hwnd = hwnd;
+                            }
+                        }
+                    }
+                }
+            });
 
             // 7. Apply Win32 non-activating styles to the HUD overlay & position bottom-center
             if let Some(hud_window) = app.get_webview_window("hud") {
@@ -374,11 +611,18 @@ fn main() {
             cancel_recording,
             stop_and_transcribe,
             generate_daily_digest_cmd,
+            run_text_transform,
+            list_input_devices,
             quit_app,
             db::get_recent_dictations,
+            db::get_all_dictations_for_analytics,
             db::get_today_dictations,
-            db::insert_dictation
+            db::insert_dictation,
+            db::delete_dictation,
+            db::clear_all_dictations,
+            db::clean_old_dictations
         ])
         .run(tauri::generate_context!())
         .expect("Error while running Suki-Win");
 }
+

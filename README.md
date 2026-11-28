@@ -38,6 +38,8 @@
 
 ---
 
+> **Privacy Architecture**: Your dictation history and audio buffers are kept strictly locally on your machine (`%APPDATA%\Suki`), while fast Whisper transcription and LLM cleanup use Groq via your own BYOK key (stored securely in Windows Credential Manager, never in plaintext or localStorage).
+
 ## 🚀 Quick Start (Run Locally on Windows 10 / 11)
 
 Clone and launch **Suki-Win** in under 2 minutes:

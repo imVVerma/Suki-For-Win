@@ -1,7 +1,7 @@
 [package]
 name = "suki-win"
 version = "0.1.0"
-description = "A private, local-first voice workflow and dictation engine"
+description = "Voice workflow and dictation engine with local history and Groq cloud transcription"
 authors = ["Suki"]
 edition = "2021"
 
@@ -19,6 +19,8 @@ tokio = { version = "1", features = ["full"] }
 reqwest = { version = "0.12", features = ["json", "multipart"] }
 cpal = "0.15"
 hound = "3.5"
+rubato = "0.15"
+keyring = "3"
 rusqlite = { version = "0.32", features = ["bundled"] }
 arboard = "3.4"
 enigo = "0.2"
@@ -27,4 +29,7 @@ enigo = "0.2"
 windows = { version = "0.58", features = [
     "Win32_Foundation",
     "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
 ] }

@@ -4,23 +4,36 @@ import { listen } from "@tauri-apps/api/event";
 import { Sparkles, Check, X } from "lucide-react";
 import SukiLogo from "./SukiLogo";
 
-type HudMode = "idle" | "recording" | "processing" | "error";
+type HudMode = "idle" | "recording" | "processing" | "error" | "warning";
 
 export default function FloatingHud() {
   const [mode, setMode] = useState<HudMode>("idle");
   const [seconds, setSeconds] = useState<number>(0);
+  const [errorMessage, setErrorMessage] = useState<string>("Dictation failed");
+  const [warningMessage, setWarningMessage] = useState<string>("");
 
   useEffect(() => {
     // Listen for state changes emitted by the Dashboard / Backend
-    const unlistenPromise = listen<{ mode: HudMode }>("hud-state", (event) => {
+    const unlistenStatePromise = listen<{ mode: HudMode; message?: string }>("hud-state", (event) => {
       setMode(event.payload.mode);
       if (event.payload.mode === "recording") {
         setSeconds(0);
       }
+      if (event.payload.mode === "error") {
+        setErrorMessage(event.payload.message || "Dictation failed");
+        setTimeout(() => setMode("idle"), 3000);
+      }
+    });
+
+    const unlistenWarningPromise = listen<{ message: string }>("hud-warning", (event) => {
+      setWarningMessage(event.payload.message);
+      setMode("warning");
+      setTimeout(() => setMode("idle"), 3000);
     });
 
     return () => {
-      unlistenPromise.then((unlisten) => unlisten());
+      unlistenStatePromise.then((unlisten) => unlisten());
+      unlistenWarningPromise.then((unlisten) => unlisten());
     };
   }, []);
 
@@ -57,17 +70,40 @@ export default function FloatingHud() {
         } catch (_) {}
         return undefined;
       })();
-      await invoke("stop_and_transcribe", { customVocab, toneRules });
+      const language = localStorage.getItem("suki_selected_lang") || undefined;
+      const cleanupLevel = localStorage.getItem("suki_cleanup_level") || "medium";
+      const stylePreset = localStorage.getItem("suki_style_preset") || "casual";
+      const transformMode = localStorage.getItem("suki_transform_mode") || "standard";
+      const sendWindowTitle = localStorage.getItem("suki_send_window_title") !== "false";
+      const dontLogKeywords = (() => {
+        try {
+          const saved = localStorage.getItem("suki_dont_log_keywords");
+          if (saved) return JSON.parse(saved);
+        } catch (_) {}
+        return undefined;
+      })();
+
+      await invoke("stop_and_transcribe", {
+        customVocab,
+        toneRules,
+        language,
+        cleanupLevel,
+        stylePreset,
+        transformMode,
+        sendWindowTitle,
+        dontLogKeywords,
+      });
     } catch (err) {
       console.error("Keep error:", err);
+      setErrorMessage(String(err));
       setMode("error");
-      setTimeout(() => setMode("idle"), 2500);
+      setTimeout(() => setMode("idle"), 3000);
     }
   };
 
   // Discard and cancel recording without pasting
-  const handleDiscard = async (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleDiscard = async (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
     try {
       await invoke("cancel_recording");
       setMode("idle");
@@ -77,13 +113,29 @@ export default function FloatingHud() {
     }
   };
 
+  // Esc key down: Discard recording immediately
+  useEffect(() => {
+    const handleKeyDown = async (e: KeyboardEvent) => {
+      if (e.key === "Escape" && mode === "recording") {
+        e.preventDefault();
+        await handleDiscard();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mode]);
+
   // Start recording when clicking the idle pill
   const handleStart = async () => {
     try {
-      await invoke("start_recording");
+      const deviceName = localStorage.getItem("suki_selected_mic") || undefined;
+      await invoke("start_recording", { deviceName });
       setMode("recording");
     } catch (err) {
       console.error("Start error:", err);
+      setErrorMessage(String(err));
+      setMode("error");
+      setTimeout(() => setMode("idle"), 3000);
     }
   };
 
@@ -96,6 +148,8 @@ export default function FloatingHud() {
         className={`flex items-center justify-between px-3 py-1.5 rounded-full backdrop-blur-md border transition-all duration-200 ease-spring w-[252px] h-[42px] ${
           mode === "error"
             ? "bg-suki-surface/95 border-suki-terracotta/70 text-suki-ivory cursor-pointer shadow-pill"
+            : mode === "warning"
+            ? "bg-suki-surface/95 border-suki-amber/70 text-suki-ivory cursor-pointer shadow-pill"
             : mode === "processing"
             ? "bg-suki-surface/95 border-suki-amber/45 text-suki-ivory shadow-pill"
             : mode === "recording"
@@ -105,7 +159,7 @@ export default function FloatingHud() {
         onClick={
           mode === "idle"
             ? handleStart
-            : mode === "error"
+            : mode === "error" || mode === "warning"
               ? () => setMode("idle")
               : undefined
         }
@@ -166,12 +220,21 @@ export default function FloatingHud() {
           </div>
         )}
 
-        {mode === "error" && (
-          <div className="flex w-full items-center justify-center gap-2">
-            <span className="text-xs font-medium text-suki-terracotta">
-              Dictation failed
+        {mode === "warning" && (
+          <div className="flex w-full items-center justify-between px-2 gap-1.5 overflow-hidden" title={warningMessage}>
+            <span className="truncate text-[11px] font-medium text-suki-amber">
+              {warningMessage || "Warning"}
             </span>
-            <X className="h-3.5 w-3.5 text-suki-muted" />
+            <X className="h-3.5 w-3.5 shrink-0 text-suki-muted" />
+          </div>
+        )}
+
+        {mode === "error" && (
+          <div className="flex w-full items-center justify-between px-2 gap-1.5 overflow-hidden" title={errorMessage}>
+            <span className="truncate text-[11px] font-medium text-suki-terracotta">
+              {errorMessage}
+            </span>
+            <X className="h-3.5 w-3.5 shrink-0 text-suki-muted" />
           </div>
         )}
 

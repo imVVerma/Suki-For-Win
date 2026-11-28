@@ -5,12 +5,11 @@
 @layer base {
   html,
   body {
-    @apply antialiased select-none;
+    @apply antialiased select-none font-sans;
   }
-
 }
 
-.suki-dashboard {
+.suki-dashboard-dark {
   background-color: #171512;
   background-image: radial-gradient(
     ellipse at top,
@@ -18,10 +17,26 @@
     transparent 70%
   );
   background-attachment: fixed;
+  color: #F2E9DA;
 }
 
-.suki-keycap {
+.suki-dashboard-light {
+  background-color: #F7F5F0;
+  background-image: radial-gradient(
+    ellipse at top,
+    rgba(17, 94, 89, 0.04),
+    transparent 65%
+  );
+  background-attachment: fixed;
+  color: #1C1917;
+}
+
+.suki-keycap-dark {
   @apply rounded-md border border-suki-line border-b-2 bg-suki-raised px-1.5 py-0.5 font-mono text-[11px] text-suki-ivory shadow-sm;
+}
+
+.suki-keycap-light {
+  @apply rounded-md border border-[#DCD7CD] border-b-2 bg-white px-1.5 py-0.5 font-mono text-[11px] text-[#1C1917] shadow-sm;
 }
 
 @keyframes sukiWave {
@@ -48,20 +63,30 @@
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
-::-webkit-scrollbar-thumb {
+.suki-dashboard-dark ::-webkit-scrollbar-thumb {
   background: #29241e;
   border: 1px solid #40382f;
   border-radius: 9999px;
 }
 
-::-webkit-scrollbar-thumb:hover {
+.suki-dashboard-dark ::-webkit-scrollbar-thumb:hover {
   background: #332c24;
+}
+
+.suki-dashboard-light ::-webkit-scrollbar-thumb {
+  background: #DCD6CA;
+  border: 1px solid #C8C0B2;
+  border-radius: 9999px;
+}
+
+.suki-dashboard-light ::-webkit-scrollbar-thumb:hover {
+  background: #C4BCAC;
 }

@@ -14,12 +14,14 @@
       {
         "label": "main",
         "title": "Suki — Voice Intelligence",
+        "url": "index.html",
         "width": 960,
         "height": 680,
         "minWidth": 760,
         "minHeight": 600,
         "resizable": true,
-        "visible": true
+        "visible": true,
+        "devtools": true
       },
       {
         "label": "hud",
@@ -37,11 +39,12 @@
         "skipTaskbar": true,
         "visible": false,
         "focus": false,
-        "center": true
+        "center": true,
+        "devtools": true
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost https: http://localhost:* http://127.0.0.1:*"
+      "csp": "default-src 'self'; img-src 'self' asset: https: data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; connect-src ipc:;"
     }
   },
   "bundle": {
