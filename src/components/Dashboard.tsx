@@ -282,16 +282,17 @@ export default function Dashboard() {
       const micParam = selectedMicRef.current === "Auto-detect (Default)" ? null : selectedMicRef.current || null;
       await invoke("start_recording", { deviceName: micParam });
       setIsRecording(true);
-      emit("hud-state", { isRecording: true, isProcessing: false, error: null });
+      emit("hud-state", { mode: "recording", isRecording: true, isProcessing: false, error: null });
     } catch (err) {
       console.error("Failed to start recording:", err);
+      emit("hud-state", { mode: "error", message: String(err), error: String(err), isRecording: false, isProcessing: false });
       setStatusBanner(`Recording error: ${String(err)}`);
     }
   };
 
   const stopAndTranscribeFlow = async () => {
     setIsRecording(false);
-    emit("hud-state", { isRecording: false, isProcessing: true, error: null });
+    emit("hud-state", { mode: "processing", isRecording: false, isProcessing: true, error: null });
 
     try {
       const vocabPrompt = [
@@ -309,12 +310,12 @@ export default function Dashboard() {
         dontLogKeywords: dontLogKeywordsRef.current,
       });
 
-      emit("hud-state", { isRecording: false, isProcessing: false, error: null });
+      emit("hud-state", { mode: "idle", isRecording: false, isProcessing: false, error: null });
       loadHistory();
       return res;
     } catch (err) {
       console.error("Transcription error:", err);
-      emit("hud-state", { isRecording: false, isProcessing: false, error: String(err) });
+      emit("hud-state", { mode: "error", message: String(err), error: String(err), isRecording: false, isProcessing: false });
       setStatusBanner(`Transcription error: ${String(err)}`);
     }
   };
@@ -323,7 +324,7 @@ export default function Dashboard() {
     setIsRecording(false);
     try {
       await invoke("cancel_recording");
-      emit("hud-state", { isRecording: false, isProcessing: false, error: null });
+      emit("hud-state", { mode: "idle", isRecording: false, isProcessing: false, error: null });
       setStatusBanner("Dictation discarded.");
       setTimeout(() => setStatusBanner(null), 2500);
     } catch (err) {

@@ -6,6 +6,14 @@ import SukiLogo from "./SukiLogo";
 
 type HudMode = "idle" | "recording" | "processing" | "error" | "warning";
 
+interface HudPayload {
+  mode?: HudMode;
+  isRecording?: boolean;
+  isProcessing?: boolean;
+  message?: string;
+  error?: string | null;
+}
+
 export default function FloatingHud() {
   const [mode, setMode] = useState<HudMode>("idle");
   const [seconds, setSeconds] = useState<number>(0);
@@ -13,14 +21,34 @@ export default function FloatingHud() {
   const [warningMessage, setWarningMessage] = useState<string>("");
 
   useEffect(() => {
+    // Check initial recording state on mount
+    invoke<boolean>("is_recording")
+      .then((rec) => {
+        if (rec) setMode("recording");
+      })
+      .catch(() => {});
+
     // Listen for state changes emitted by the Dashboard / Backend
-    const unlistenStatePromise = listen<{ mode: HudMode; message?: string }>("hud-state", (event) => {
-      setMode(event.payload.mode);
-      if (event.payload.mode === "recording") {
-        setSeconds(0);
+    const unlistenStatePromise = listen<HudPayload>("hud-state", (event) => {
+      const payload = event.payload || {};
+      let nextMode: HudMode = "idle";
+
+      if (payload.mode) {
+        nextMode = payload.mode;
+      } else if (payload.isRecording) {
+        nextMode = "recording";
+      } else if (payload.isProcessing) {
+        nextMode = "processing";
+      } else if (payload.error) {
+        nextMode = "error";
       }
-      if (event.payload.mode === "error") {
-        setErrorMessage(event.payload.message || "Dictation failed");
+
+      setMode(nextMode);
+
+      if (nextMode === "recording") {
+        setSeconds(0);
+      } else if (nextMode === "error") {
+        setErrorMessage(payload.message || payload.error || "Dictation failed");
         setTimeout(() => setMode("idle"), 3000);
       }
     });
@@ -37,11 +65,13 @@ export default function FloatingHud() {
     };
   }, []);
 
-  // Timer tick during recording
+  // Accurate duration calculation during recording
   useEffect(() => {
     if (mode !== "recording") return;
+    const startTime = Date.now();
+    setSeconds(0);
     const timer = setInterval(() => {
-      setSeconds((s) => s + 0.1);
+      setSeconds((Date.now() - startTime) / 1000);
     }, 100);
     return () => clearInterval(timer);
   }, [mode]);
