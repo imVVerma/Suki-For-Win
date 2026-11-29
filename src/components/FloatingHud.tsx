@@ -191,6 +191,7 @@ export default function FloatingHud() {
       data-tauri-drag-region
     >
       <div
+        data-tauri-drag-region
         className={`flex items-center justify-between px-3.5 py-1.5 rounded-full backdrop-blur-xl border transition-all duration-200 ease-spring w-[284px] h-[46px] shadow-pill ${
           mode === "error"
             ? "bg-[#201D19]/95 border-[#C98268]/80 text-[#F2E9DA] cursor-pointer"

@@ -114,8 +114,8 @@ pub fn position_hud_window(hud_window: &WebviewWindow) {
         let hud_w = 320.0;
         let hud_h = 60.0;
         let x = mon_pos.x + (mon_size.width - hud_w) / 2.0;
-        // Position comfortably 76px above the bottom of the screen (safely above 48px taskbar with 28px clearance)
-        let y = mon_pos.y + mon_size.height - hud_h - 76.0;
+        // Position comfortably above the bottom of the screen (giving ~80px clear breathing room above the taskbar)
+        let y = mon_pos.y + mon_size.height - hud_h - 130.0;
         let _ = hud_window.set_position(tauri::Position::Logical(tauri::LogicalPosition { x, y }));
     }
 }
