@@ -63,13 +63,29 @@ export default function FloatingHud() {
       if (nextMode === "recording") {
         setSeconds(0);
       } else if (nextMode === "error") {
-        setErrorMessage(payload.message || payload.error || "Dictation failed");
+        const rawErr = payload.message || payload.error;
+        const msg =
+          typeof rawErr === "string"
+            ? rawErr
+            : typeof (rawErr as any)?.message === "string"
+            ? (rawErr as any).message
+            : "Dictation failed";
+        setErrorMessage(msg);
         setTimeout(() => setMode("idle"), 3000);
       }
     });
 
-    const unlistenWarningPromise = listen<{ message: string }>("hud-warning", (event) => {
-      setWarningMessage(event.payload.message);
+    const unlistenWarningPromise = listen<any>("hud-warning", (event) => {
+      const raw = event.payload;
+      const msg =
+        typeof raw === "string"
+          ? raw
+          : typeof raw?.message === "string"
+          ? raw.message
+          : typeof raw?.error === "string"
+          ? raw.error
+          : "Warning";
+      setWarningMessage(msg);
       setMode("warning");
       setTimeout(() => setMode("idle"), 3000);
     });
@@ -268,18 +284,24 @@ export default function FloatingHud() {
         )}
 
         {mode === "warning" && (
-          <div className="flex w-full items-center justify-between px-1 gap-1.5 overflow-hidden" title={warningMessage}>
+          <div
+            className="flex w-full items-center justify-between px-1 gap-1.5 overflow-hidden"
+            title={typeof warningMessage === "string" ? warningMessage : (warningMessage as any)?.message || "Warning"}
+          >
             <span className="truncate text-[11px] font-medium text-[#D6AB68]">
-              {warningMessage || "Warning"}
+              {typeof warningMessage === "string" ? warningMessage : (warningMessage as any)?.message || "Warning"}
             </span>
             <X className="h-3.5 w-3.5 shrink-0 text-[#948978]" />
           </div>
         )}
 
         {mode === "error" && (
-          <div className="flex w-full items-center justify-between px-1 gap-1.5 overflow-hidden" title={errorMessage}>
+          <div
+            className="flex w-full items-center justify-between px-1 gap-1.5 overflow-hidden"
+            title={typeof errorMessage === "string" ? errorMessage : (errorMessage as any)?.message || "Error"}
+          >
             <span className="truncate text-[11px] font-medium text-[#C98268]">
-              {errorMessage}
+              {typeof errorMessage === "string" ? errorMessage : (errorMessage as any)?.message || "Dictation failed"}
             </span>
             <X className="h-3.5 w-3.5 shrink-0 text-[#948978]" />
           </div>

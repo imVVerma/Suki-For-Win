@@ -263,9 +263,20 @@ export default function Dashboard() {
       setEntries((prev) => [event.payload, ...prev]);
     });
 
-    const unlistenWarning = listen<string>("hud-warning", (event) => {
-      setStatusBanner(event.payload);
-      setTimeout(() => setStatusBanner(null), 5000);
+    const unlistenWarning = listen<any>("hud-warning", (event) => {
+      const raw = event.payload;
+      const msg =
+        typeof raw === "string"
+          ? raw
+          : typeof raw?.message === "string"
+          ? raw.message
+          : typeof raw?.error === "string"
+          ? raw.error
+          : String(raw || "");
+      if (msg) {
+        setStatusBanner(msg);
+        setTimeout(() => setStatusBanner(null), 5000);
+      }
     });
 
     return () => {
@@ -907,7 +918,11 @@ export default function Dashboard() {
           >
             <div className="flex items-center gap-2">
               <Info className="w-4 h-4 text-amber-500 flex-shrink-0" />
-              <span>{statusBanner}</span>
+              <span>
+                {typeof statusBanner === "string"
+                  ? statusBanner
+                  : (statusBanner as any)?.message || String(statusBanner)}
+              </span>
             </div>
             <button
               onClick={() => setStatusBanner(null)}
