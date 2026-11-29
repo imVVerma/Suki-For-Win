@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Suki Voice</string>
+    <string name="ime_service_name">Suki Voice Keyboard</string>
+    <string name="subtype_voice">English (US) — Suki Voice</string>
+    <string name="tap_to_speak">Tap to speak</string>
+    <string name="listening">Listening…</string>
+    <string name="polishing">Polishing with Groq…</string>
+    <string name="settings_title">Suki Voice Settings</string>
+</resources>
