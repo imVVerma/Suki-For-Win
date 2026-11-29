@@ -1,12 +1,12 @@
 <svg viewBox="0 0 1000 220" width="1000" height="220" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <radialGradient id="steps-bg-light" cx="50%" cy="50%" r="65%">
-      <stop offset="0%" stopColor="#FFFFFF" />
-      <stop offset="100%" stopColor="#F5EFE4" />
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F5EFE4" />
     </radialGradient>
     <linearGradient id="step-card-light" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stopColor="#FFFFFF" />
-      <stop offset="100%" stopColor="#FAF5ED" />
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#FAF5ED" />
     </linearGradient>
   </defs>
 
@@ -29,7 +29,8 @@
     <text x="56" y="36" class="font-sans" font-size="13.5" font-weight="600" fill="#241E19">Clone &amp; Launch</text>
 
     <text x="18" y="72" class="font-sans" font-size="11.5" font-weight="400" fill="#5C5245">
-      Run in dev mode or install the standalone Windows .exe:
+      <tspan x="18" dy="0">Run in dev mode or install</tspan>
+      <tspan x="18" dy="16">the standalone Windows .exe:</tspan>
     </text>
 
     <rect x="16" y="112" width="188" height="26" rx="6" fill="#F4ECE0" stroke="#DDD2C1" stroke-width="1" />
@@ -49,7 +50,8 @@
     <text x="56" y="36" class="font-sans" font-size="13.5" font-weight="600" fill="#241E19">Paste Free Key</text>
 
     <text x="18" y="72" class="font-sans" font-size="11.5" font-weight="400" fill="#5C5245">
-      Get a free Groq key and paste inside BYOK Settings:
+      <tspan x="18" dy="0">Get a free Groq key and paste</tspan>
+      <tspan x="18" dy="16">securely inside Settings:</tspan>
     </text>
 
     <rect x="16" y="112" width="188" height="26" rx="6" fill="#F4ECE0" stroke="#DDD2C1" stroke-width="1" />
@@ -69,7 +71,8 @@
     <text x="56" y="36" class="font-sans" font-size="13.5" font-weight="600" fill="#241E19">Press Hotkey</text>
 
     <text x="18" y="72" class="font-sans" font-size="11.5" font-weight="400" fill="#5C5245">
-      Press global shortcut anywhere inside any Windows app:
+      <tspan x="18" dy="0">Trigger global shortcut anywhere</tspan>
+      <tspan x="18" dy="16">inside any Windows app:</tspan>
     </text>
 
     <rect x="16" y="112" width="188" height="26" rx="6" fill="#F4ECE0" stroke="#DDD2C1" stroke-width="1" />
@@ -89,10 +92,11 @@
     <text x="56" y="36" class="font-sans" font-size="13.5" font-weight="600" fill="#241E19">Speak &amp; Paste</text>
 
     <text x="18" y="72" class="font-sans" font-size="11.5" font-weight="400" fill="#5C5245">
-      Speak naturally. Hit hotkey or click ✓ to paste at cursor:
+      <tspan x="18" dy="0">Speak naturally. Press again</tspan>
+      <tspan x="18" dy="16">or click ✓ to paste at cursor:</tspan>
     </text>
 
-    <rect x="16" y="112" width="188" height="26" rx="6" fill="#2B583E" fill-opacity="0.1" stroke="#315B45" stroke-width="1" />
+    <rect x="16" y="112" width="188" height="26" rx="6" fill="#E8F2EC" stroke="#315B45" stroke-opacity="0.4" stroke-width="1" />
     <text x="26" y="129" class="font-sans" font-size="10.5" font-weight="600" fill="#2B583E">✓ Formatted Text Pasted</text>
   </g>
 </svg>

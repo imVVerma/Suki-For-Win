@@ -1,12 +1,12 @@
 <svg viewBox="0 0 1000 420" width="1000" height="420" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <radialGradient id="feat-bg-dark" cx="50%" cy="50%" r="65%">
-      <stop offset="0%" stopColor="#201D19" />
-      <stop offset="100%" stopColor="#14120F" />
+      <stop offset="0%" stop-color="#201D19" />
+      <stop offset="100%" stop-color="#14120F" />
     </radialGradient>
     <linearGradient id="card-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stopColor="#26211B" />
-      <stop offset="100%" stopColor="#1D1915" />
+      <stop offset="0%" stop-color="#26211B" />
+      <stop offset="100%" stop-color="#1D1915" />
     </linearGradient>
   </defs>
 
@@ -28,8 +28,10 @@
     <path d="M 37 28 L 31 38 L 36 38 L 33 46 L 43 36 L 38 36 Z" fill="#78A989" />
 
     <text x="64" y="42" class="font-sans" font-size="14.5" font-weight="600" fill="#F2E9DA">Tiny Native Rust Core</text>
-    <text x="20" y="80" class="font-sans" font-size="12" font-weight="400" fill="#C8BBA7" width="260">
-      Built with Tauri v2 + Rust. Under 8 MB on disk and starts in milliseconds—over 50x lighter than bloated Electron apps.
+    <text x="20" y="76" class="font-sans" font-size="12" font-weight="400" fill="#C8BBA7">
+      <tspan x="20" dy="0">Built with Tauri v2 + Rust. Under 8 MB on disk</tspan>
+      <tspan x="20" dy="16">and starts in milliseconds—over 50x lighter</tspan>
+      <tspan x="20" dy="16">than bloated Electron apps.</tspan>
     </text>
 
     <!-- Tag Badge -->
@@ -46,8 +48,10 @@
     <path d="M 38 37 L 44 43 M 41 40 L 44 37" stroke="#D9C18C" stroke-width="2" stroke-linecap="round" />
 
     <text x="64" y="42" class="font-sans" font-size="14.5" font-weight="600" fill="#F2E9DA">Free Forever (BYOK)</text>
-    <text x="20" y="80" class="font-sans" font-size="12" font-weight="400" fill="#C8BBA7">
-      Zero monthly subscription fees or word caps. Plug in your free Groq API key (generous tier) and speak without limits.
+    <text x="20" y="76" class="font-sans" font-size="12" font-weight="400" fill="#C8BBA7">
+      <tspan x="20" dy="0">Zero monthly subscription fees or word caps.</tspan>
+      <tspan x="20" dy="16">Plug in your free Groq API key (generous tier)</tspan>
+      <tspan x="20" dy="16">and speak without limits.</tspan>
     </text>
 
     <!-- Tag Badge -->
@@ -64,8 +68,10 @@
     <circle cx="32" cy="37" r="1.5" fill="#78A989" />
 
     <text x="64" y="42" class="font-sans" font-size="14.5" font-weight="600" fill="#F2E9DA">Never Steals Window Focus</text>
-    <text x="20" y="80" class="font-sans" font-size="12" font-weight="400" fill="#C8BBA7">
-      Win32 <tspan fill="#78A989">WS_EX_NOACTIVATE</tspan> ensures clicking Keep (✓) or Discard (✕) never blurs or unfocuses your editor.
+    <text x="20" y="76" class="font-sans" font-size="12" font-weight="400" fill="#C8BBA7">
+      <tspan x="20" dy="0">Win32 <tspan fill="#78A989">WS_EX_NOACTIVATE</tspan> ensures clicking</tspan>
+      <tspan x="20" dy="16">Keep (✓) or Discard (✕) never blurs or</tspan>
+      <tspan x="20" dy="16">unfocuses your editor.</tspan>
     </text>
 
     <!-- Tag Badge -->
@@ -85,8 +91,10 @@
     <line x1="37" y1="39" x2="37" y2="44" stroke="#D6AB68" stroke-width="1.8" stroke-linecap="round" />
 
     <text x="64" y="42" class="font-sans" font-size="14.5" font-weight="600" fill="#F2E9DA">Hands-Free or Hold Mode</text>
-    <text x="20" y="80" class="font-sans" font-size="12" font-weight="400" fill="#C8BBA7">
-      Press <tspan font-family="Consolas" fill="#F2E9DA">Ctrl+Shift+Space</tspan> to speak hands-free, then press again to paste. Or switch to push-to-talk walkie-talkie mode.
+    <text x="20" y="76" class="font-sans" font-size="12" font-weight="400" fill="#C8BBA7">
+      <tspan x="20" dy="0">Press <tspan font-family="Consolas" fill="#F2E9DA">Ctrl+Shift+Space</tspan> to speak</tspan>
+      <tspan x="20" dy="16">hands-free, then press again to paste. Or</tspan>
+      <tspan x="20" dy="16">switch to push-to-talk walkie-talkie mode.</tspan>
     </text>
 
     <!-- Tag Badge -->
@@ -102,13 +110,15 @@
     <path d="M 37 26 L 39 33 L 46 35 L 39 37 L 37 44 L 35 37 L 28 35 L 35 33 Z" fill="#78A989" />
 
     <text x="64" y="42" class="font-sans" font-size="14.5" font-weight="600" fill="#F2E9DA">Active App Context &amp; Tones</text>
-    <text x="20" y="80" class="font-sans" font-size="12" font-weight="400" fill="#C8BBA7">
-      Per-App Tone Profiles match foreground windows (VS Code, Gmail, WhatsApp). Live dynamic model catalog with auto-fallback.
+    <text x="20" y="76" class="font-sans" font-size="12" font-weight="400" fill="#C8BBA7">
+      <tspan x="20" dy="0">Per-app tone profiles match foreground windows</tspan>
+      <tspan x="20" dy="16">(VS Code, Gmail, Slack). Live dynamic model</tspan>
+      <tspan x="20" dy="16">catalog with automatic fallback.</tspan>
     </text>
 
     <!-- Tag Badge -->
     <rect x="20" y="132" width="130" height="22" rx="11" fill="#171512" stroke="#40382F" stroke-width="1" />
-    <text x="85" y="147" text-anchor="middle" class="font-mono" font-size="10" font-weight="500" fill="#78A989">Llama 3.3 · Zero Downtime</text>
+    <text x="85" y="147" text-anchor="middle" class="font-mono" font-size="10" font-weight="500" fill="#78A989">Llama 3.3 · Dynamic Fallback</text>
   </g>
 
   <!-- CARD 6: Local SQLite & Daily Digest -->
@@ -121,8 +131,10 @@
     <path d="M 29 37 V 44 C 29 46 33 47 37 47 C 41 47 45 46 45 44 V 37" stroke="#D9C18C" stroke-width="1.8" />
 
     <text x="64" y="42" class="font-sans" font-size="14.5" font-weight="600" fill="#F2E9DA">SQLite History &amp; Digest</text>
-    <text x="20" y="80" class="font-sans" font-size="12" font-weight="400" fill="#C8BBA7">
-      All dictations &amp; WPM metrics are saved locally in %APPDATA%. 1-click AI Daily Digest extracts action items and key topics.
+    <text x="20" y="76" class="font-sans" font-size="12" font-weight="400" fill="#C8BBA7">
+      <tspan x="20" dy="0">All dictations &amp; metrics are saved locally</tspan>
+      <tspan x="20" dy="16">in %APPDATA%. 1-click AI Daily Digest</tspan>
+      <tspan x="20" dy="16">extracts action items and key topics.</tspan>
     </text>
 
     <!-- Tag Badge -->

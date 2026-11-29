@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
+  <defs>
+    <linearGradient id="tile-bg-rec" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1B1815" />
+      <stop offset="100%" stop-color="#25211C" />
+    </linearGradient>
+    <linearGradient id="s-gold-rec" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F5ECE0" />
+      <stop offset="50%" stop-color="#D9C18C" />
+      <stop offset="100%" stop-color="#C99B52" />
+    </linearGradient>
+    <linearGradient id="s-emerald-rec" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8EC2A0" />
+      <stop offset="100%" stop-color="#4A7B5E" />
+    </linearGradient>
+    <linearGradient id="s-amber-rec" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D9C18C" />
+      <stop offset="100%" stop-color="#BA7A32" />
+    </linearGradient>
+  </defs>
+
+  <!-- Tile -->
+  <rect
+    x="41"
+    y="41"
+    width="942"
+    height="942"
+    rx="207"
+    ry="207"
+    fill="url(#tile-bg-rec)"
+    stroke="#40382F"
+    stroke-width="3"
+  />
+
+  <!-- Simplified Bar-S -->
+  <g transform="translate(512, 512) scale(12) translate(-32, -32)">
+    <rect x="13.5" y="8.5" width="37" height="9" rx="4.5" fill="url(#s-gold-rec)" />
+    <rect x="13.5" y="8.5" width="9" height="28.5" rx="4.5" fill="url(#s-emerald-rec)" />
+    <rect x="13.5" y="27.5" width="37" height="9" rx="4.5" fill="url(#s-amber-rec)" />
+    <rect x="41.5" y="27.5" width="9" height="28.5" rx="4.5" fill="url(#s-emerald-rec)" />
+    <rect x="13.5" y="46.5" width="37" height="9" rx="4.5" fill="url(#s-gold-rec)" />
+  </g>
+
+  <!-- Terracotta Recording Dot in bottom-right corner -->
+  <circle cx="830" cy="830" r="140" fill="#A9492C" stroke="#171512" stroke-width="32" />
+</svg>

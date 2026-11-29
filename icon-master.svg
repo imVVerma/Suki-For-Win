@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
+  <defs>
+    <!-- Tile Gradient: #1B1815 to #25211C -->
+    <linearGradient id="tile-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1B1815" />
+      <stop offset="100%" stop-color="#25211C" />
+    </linearGradient>
+
+    <!-- Bar-S Gradients -->
+    <linearGradient id="s-gold" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F5ECE0" />
+      <stop offset="50%" stop-color="#D9C18C" />
+      <stop offset="100%" stop-color="#C99B52" />
+    </linearGradient>
+    <linearGradient id="s-emerald" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8EC2A0" />
+      <stop offset="100%" stop-color="#4A7B5E" />
+    </linearGradient>
+    <linearGradient id="s-amber" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D9C18C" />
+      <stop offset="60%" stop-color="#D6AB68" />
+      <stop offset="100%" stop-color="#BA7A32" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded-square tile: 942x942 (~92% of canvas), r=207 (~22%), 1px inner #40382F highlight -->
+  <rect
+    x="41"
+    y="41"
+    width="942"
+    height="942"
+    rx="207"
+    ry="207"
+    fill="url(#tile-bg)"
+    stroke="#40382F"
+    stroke-width="2"
+  />
+
+  <!-- Bar-S icon scaled to ~60% of tile (scale 12x from 64x64 base) -->
+  <g transform="translate(512, 512) scale(12) translate(-32, -32)">
+    <!-- Top Horizontal Equalizer Bar -->
+    <rect x="14" y="9" width="36" height="8.5" rx="4.25" fill="url(#s-gold)" />
+    <!-- Top Bar Precision Audio Slits -->
+    <line x1="24" y1="11" x2="24" y2="15.5" stroke="#171512" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="32" y1="11" x2="32" y2="15.5" stroke="#171512" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="40" y1="11" x2="40" y2="15.5" stroke="#171512" stroke-width="1.2" stroke-linecap="round" />
+
+    <!-- Left Vertical Monolith Stem -->
+    <rect x="14" y="9" width="8.5" height="28" rx="4.25" fill="url(#s-emerald)" />
+
+    <!-- Central Horizontal Acoustic Bridge -->
+    <rect x="14" y="27.75" width="36" height="8.5" rx="4.25" fill="url(#s-amber)" />
+    <!-- Central Bar Precision Audio Slits -->
+    <line x1="24" y1="29.75" x2="24" y2="34.25" stroke="#171512" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="32" y1="29.75" x2="32" y2="34.25" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round" />
+    <line x1="40" y1="29.75" x2="40" y2="34.25" stroke="#171512" stroke-width="1.2" stroke-linecap="round" />
+
+    <!-- Right Vertical Monolith Stem -->
+    <rect x="41.5" y="27.75" width="8.5" height="27.25" rx="4.25" fill="url(#s-emerald)" />
+
+    <!-- Bottom Horizontal Equalizer Bar -->
+    <rect x="14" y="46.5" width="36" height="8.5" rx="4.25" fill="url(#s-gold)" />
+    <!-- Bottom Bar Precision Audio Slits -->
+    <line x1="24" y1="48.5" x2="24" y2="53" stroke="#171512" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="32" y1="48.5" x2="32" y2="53" stroke="#171512" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="40" y1="48.5" x2="40" y2="53" stroke="#171512" stroke-width="1.2" stroke-linecap="round" />
+
+    <!-- Geometric Sockets & Reference Pips -->
+    <circle cx="45.5" cy="13.25" r="2.2" fill="#78A989" />
+    <circle cx="18.25" cy="50.75" r="2.2" fill="#D6AB68" />
+  </g>
+</svg>

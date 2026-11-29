@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" fill="none">
+  <defs>
+    <!-- Tile Gradient: #1B1815 to #25211C -->
+    <linearGradient id="tile-bg-simp" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1B1815" />
+      <stop offset="100%" stop-color="#25211C" />
+    </linearGradient>
+
+    <linearGradient id="s-gold-simp" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F5ECE0" />
+      <stop offset="50%" stop-color="#D9C18C" />
+      <stop offset="100%" stop-color="#C99B52" />
+    </linearGradient>
+    <linearGradient id="s-emerald-simp" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8EC2A0" />
+      <stop offset="100%" stop-color="#4A7B5E" />
+    </linearGradient>
+    <linearGradient id="s-amber-simp" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D9C18C" />
+      <stop offset="100%" stop-color="#BA7A32" />
+    </linearGradient>
+  </defs>
+
+  <!-- Tile -->
+  <rect
+    x="41"
+    y="41"
+    width="942"
+    height="942"
+    rx="207"
+    ry="207"
+    fill="url(#tile-bg-simp)"
+    stroke="#40382F"
+    stroke-width="3"
+  />
+
+  <!-- Simplified Bar-S: No slits, no pips, high-contrast solid bars -->
+  <g transform="translate(512, 512) scale(12) translate(-32, -32)">
+    <!-- Top Horizontal Bar -->
+    <rect x="13.5" y="8.5" width="37" height="9" rx="4.5" fill="url(#s-gold-simp)" />
+
+    <!-- Left Vertical Stem -->
+    <rect x="13.5" y="8.5" width="9" height="28.5" rx="4.5" fill="url(#s-emerald-simp)" />
+
+    <!-- Central Horizontal Bridge -->
+    <rect x="13.5" y="27.5" width="37" height="9" rx="4.5" fill="url(#s-amber-simp)" />
+
+    <!-- Right Vertical Stem -->
+    <rect x="41.5" y="27.5" width="9" height="28.5" rx="4.5" fill="url(#s-emerald-simp)" />
+
+    <!-- Bottom Horizontal Bar -->
+    <rect x="13.5" y="46.5" width="37" height="9" rx="4.5" fill="url(#s-gold-simp)" />
+  </g>
+</svg>

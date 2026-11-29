@@ -1,12 +1,12 @@
 <svg viewBox="0 0 1000 360" width="1000" height="360" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <radialGradient id="cmp-bg-light" cx="50%" cy="50%" r="65%">
-      <stop offset="0%" stopColor="#FFFFFF" />
-      <stop offset="100%" stopColor="#F5EFE4" />
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F5EFE4" />
     </radialGradient>
     <linearGradient id="suki-col-bg-light" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stopColor="#FFFFFF" />
-      <stop offset="100%" stopColor="#FAF4EB" />
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#FAF4EB" />
     </linearGradient>
   </defs>
 

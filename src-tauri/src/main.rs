@@ -170,6 +170,18 @@ fn is_recording(recorder: State<'_, audio::AudioRecorder>) -> bool {
     recorder.is_recording()
 }
 
+fn update_tray_recording_state(app: &tauri::AppHandle, recording: bool) {
+    if let Some(tray) = app.tray_by_id("suki_tray") {
+        if recording {
+            if let Ok(img) = tauri::image::Image::from_bytes(include_bytes!("../icons/tray-recording.png")) {
+                let _ = tray.set_icon(Some(img));
+            }
+        } else if let Some(default_icon) = app.default_window_icon() {
+            let _ = tray.set_icon(Some(default_icon.clone()));
+        }
+    }
+}
+
 #[tauri::command]
 fn start_recording(
     app: tauri::AppHandle,
@@ -191,8 +203,11 @@ fn start_recording(
             let _ = hud.show();
         }
         let _ = app.emit("hud-state", serde_json::json!({ "mode": "error", "message": e }));
+        update_tray_recording_state(&app, false);
         return Err(e);
     }
+
+    update_tray_recording_state(&app, true);
 
     if let Some(hud) = app.get_webview_window("hud") {
         let _ = hud.show();
@@ -206,6 +221,7 @@ fn start_recording(
         if let Some(rec) = app_handle.try_state::<audio::AudioRecorder>() {
             if rec.is_recording() {
                 let _ = rec.cancel();
+                update_tray_recording_state(&app_handle, false);
                 if let Some(hud) = app_handle.get_webview_window("hud") {
                     let _ = hud.hide();
                 }
@@ -229,6 +245,7 @@ fn cancel_recording(
     recorder: State<'_, audio::AudioRecorder>,
 ) -> Result<(), String> {
     let _ = recorder.cancel();
+    update_tray_recording_state(&app, false);
     if let Some(hud) = app.get_webview_window("hud") {
         let _ = hud.hide();
     }
@@ -323,9 +340,11 @@ async fn stop_and_transcribe(
 
     // 4. Stop audio capture and get in-memory 16kHz WAV bytes
     let (wav_bytes, duration_sec) = recorder.stop().map_err(|e| {
+        update_tray_recording_state(&app, false);
         let _ = app.emit("hud-state", serde_json::json!({ "mode": "error", "message": e }));
         e
     })?;
+    update_tray_recording_state(&app, false);
 
     // 5. Transcribe with Whisper-Large-V3-Turbo (with acoustic prompt bias and optional language pinning) & Polish with LLM
     let raw_text = match groq::transcribe_wav_bytes(&effective_key, wav_bytes, &vocab_str, language).await {
@@ -549,7 +568,7 @@ fn main() {
 
             let tray_menu = Menu::with_items(app, &[&show_item, &toggle_hud_item, &quit_item])?;
 
-            let mut tray_builder = TrayIconBuilder::new()
+            let mut tray_builder = TrayIconBuilder::with_id("suki_tray")
                 .tooltip("Suki — Voice Intelligence (Running)")
                 .menu(&tray_menu)
                 .show_menu_on_left_click(false)

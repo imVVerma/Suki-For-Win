@@ -1,12 +1,12 @@
 <svg viewBox="0 0 1000 420" width="1000" height="420" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <radialGradient id="feat-bg-light" cx="50%" cy="50%" r="65%">
-      <stop offset="0%" stopColor="#FFFFFF" />
-      <stop offset="100%" stopColor="#F5EFE4" />
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F5EFE4" />
     </radialGradient>
     <linearGradient id="card-grad-light" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stopColor="#FFFFFF" />
-      <stop offset="100%" stopColor="#FAF5ED" />
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#FAF5ED" />
     </linearGradient>
   </defs>
 
@@ -27,8 +27,10 @@
     <path d="M 37 28 L 31 38 L 36 38 L 33 46 L 43 36 L 38 36 Z" fill="#315B45" />
 
     <text x="64" y="42" class="font-sans" font-size="14.5" font-weight="600" fill="#241E19">Tiny Native Rust Core</text>
-    <text x="20" y="80" class="font-sans" font-size="12" font-weight="400" fill="#5C5245">
-      Built with Tauri v2 + Rust. Under 8 MB on disk and starts in milliseconds—over 50x lighter than bloated Electron apps.
+    <text x="20" y="76" class="font-sans" font-size="12" font-weight="400" fill="#5C5245">
+      <tspan x="20" dy="0">Built with Tauri v2 + Rust. Under 8 MB on disk</tspan>
+      <tspan x="20" dy="16">and starts in milliseconds—over 50x lighter</tspan>
+      <tspan x="20" dy="16">than bloated Electron apps.</tspan>
     </text>
 
     <rect x="20" y="132" width="102" height="22" rx="11" fill="#F4ECE0" stroke="#DDD2C1" stroke-width="1" />
@@ -43,8 +45,10 @@
     <path d="M 38 37 L 44 43 M 41 40 L 44 37" stroke="#B88A3D" stroke-width="2" stroke-linecap="round" />
 
     <text x="64" y="42" class="font-sans" font-size="14.5" font-weight="600" fill="#241E19">Free Forever (BYOK)</text>
-    <text x="20" y="80" class="font-sans" font-size="12" font-weight="400" fill="#5C5245">
-      Zero monthly subscription fees or word caps. Plug in your free Groq API key (generous tier) and speak without limits.
+    <text x="20" y="76" class="font-sans" font-size="12" font-weight="400" fill="#5C5245">
+      <tspan x="20" dy="0">Zero monthly subscription fees or word caps.</tspan>
+      <tspan x="20" dy="16">Plug in your free Groq API key (generous tier)</tspan>
+      <tspan x="20" dy="16">and speak without limits.</tspan>
     </text>
 
     <rect x="20" y="132" width="94" height="22" rx="11" fill="#F4ECE0" stroke="#DDD2C1" stroke-width="1" />
@@ -59,8 +63,10 @@
     <circle cx="32" cy="37" r="1.5" fill="#315B45" />
 
     <text x="64" y="42" class="font-sans" font-size="14.5" font-weight="600" fill="#241E19">Never Steals Window Focus</text>
-    <text x="20" y="80" class="font-sans" font-size="12" font-weight="400" fill="#5C5245">
-      Win32 <tspan fill="#2B583E" font-weight="600">WS_EX_NOACTIVATE</tspan> ensures clicking Keep (✓) or Discard (✕) never blurs or unfocuses your editor.
+    <text x="20" y="76" class="font-sans" font-size="12" font-weight="400" fill="#5C5245">
+      <tspan x="20" dy="0">Win32 <tspan fill="#2B583E" font-weight="600">WS_EX_NOACTIVATE</tspan> ensures clicking</tspan>
+      <tspan x="20" dy="16">Keep (✓) or Discard (✕) never blurs or</tspan>
+      <tspan x="20" dy="16">unfocuses your editor.</tspan>
     </text>
 
     <rect x="20" y="132" width="124" height="22" rx="11" fill="#F4ECE0" stroke="#DDD2C1" stroke-width="1" />
@@ -78,8 +84,10 @@
     <line x1="37" y1="39" x2="37" y2="44" stroke="#A8722B" stroke-width="1.8" stroke-linecap="round" />
 
     <text x="64" y="42" class="font-sans" font-size="14.5" font-weight="600" fill="#241E19">Hands-Free or Hold Mode</text>
-    <text x="20" y="80" class="font-sans" font-size="12" font-weight="400" fill="#5C5245">
-      Press <tspan font-family="Consolas" fill="#241E19" font-weight="600">Ctrl+Shift+Space</tspan> to speak hands-free, then press again to paste. Or switch to push-to-talk walkie-talkie mode.
+    <text x="20" y="76" class="font-sans" font-size="12" font-weight="400" fill="#5C5245">
+      <tspan x="20" dy="0">Press <tspan font-family="Consolas" fill="#241E19" font-weight="600">Ctrl+Shift+Space</tspan> to speak</tspan>
+      <tspan x="20" dy="16">hands-free, then press again to paste. Or</tspan>
+      <tspan x="20" dy="16">switch to push-to-talk walkie-talkie mode.</tspan>
     </text>
 
     <rect x="20" y="132" width="138" height="22" rx="11" fill="#F4ECE0" stroke="#DDD2C1" stroke-width="1" />
@@ -93,12 +101,14 @@
     <path d="M 37 26 L 39 33 L 46 35 L 39 37 L 37 44 L 35 37 L 28 35 L 35 33 Z" fill="#315B45" />
 
     <text x="64" y="42" class="font-sans" font-size="14.5" font-weight="600" fill="#241E19">Active App Context &amp; Tones</text>
-    <text x="20" y="80" class="font-sans" font-size="12" font-weight="400" fill="#5C5245">
-      Per-App Tone Profiles match foreground windows (VS Code, Gmail, WhatsApp). Live dynamic model catalog with auto-fallback.
+    <text x="20" y="76" class="font-sans" font-size="12" font-weight="400" fill="#5C5245">
+      <tspan x="20" dy="0">Per-app tone profiles match foreground windows</tspan>
+      <tspan x="20" dy="16">(VS Code, Gmail, Slack). Live dynamic model</tspan>
+      <tspan x="20" dy="16">catalog with automatic fallback.</tspan>
     </text>
 
     <rect x="20" y="132" width="130" height="22" rx="11" fill="#F4ECE0" stroke="#DDD2C1" stroke-width="1" />
-    <text x="85" y="147" text-anchor="middle" class="font-mono" font-size="10" font-weight="600" fill="#2B583E">Llama 3.3 · Zero Downtime</text>
+    <text x="85" y="147" text-anchor="middle" class="font-mono" font-size="10" font-weight="600" fill="#2B583E">Llama 3.3 · Dynamic Fallback</text>
   </g>
 
   <!-- CARD 6: Local SQLite & Daily Digest -->
@@ -110,8 +120,10 @@
     <path d="M 29 37 V 44 C 29 46 33 47 37 47 C 41 47 45 46 45 44 V 37" stroke="#B88A3D" stroke-width="1.8" />
 
     <text x="64" y="42" class="font-sans" font-size="14.5" font-weight="600" fill="#241E19">SQLite History &amp; Digest</text>
-    <text x="20" y="80" class="font-sans" font-size="12" font-weight="400" fill="#5C5245">
-      All dictations &amp; WPM metrics are saved locally in %APPDATA%. 1-click AI Daily Digest extracts action items and key topics.
+    <text x="20" y="76" class="font-sans" font-size="12" font-weight="400" fill="#5C5245">
+      <tspan x="20" dy="0">All dictations &amp; metrics are saved locally</tspan>
+      <tspan x="20" dy="16">in %APPDATA%. 1-click AI Daily Digest</tspan>
+      <tspan x="20" dy="16">extracts action items and key topics.</tspan>
     </text>
 
     <rect x="20" y="132" width="118" height="22" rx="11" fill="#F4ECE0" stroke="#DDD2C1" stroke-width="1" />

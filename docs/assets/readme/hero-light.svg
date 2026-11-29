@@ -2,28 +2,28 @@
   <defs>
     <!-- Light Mode Background Gradient -->
     <radialGradient id="bg-glow-light" cx="50%" cy="40%" r="65%">
-      <stop offset="0%" stopColor="#FFFFFF" />
-      <stop offset="55%" stopColor="#FBF7F0" />
-      <stop offset="100%" stopColor="#F3EDE2" />
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="55%" stop-color="#FBF7F0" />
+      <stop offset="100%" stop-color="#F3EDE2" />
     </radialGradient>
     <linearGradient id="hud-pill-border-light" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stopColor="#315B45" stopOpacity="0.4" />
-      <stop offset="50%" stopColor="#DDD2C1" />
-      <stop offset="100%" stopColor="#B88A3D" stopOpacity="0.3" />
+      <stop offset="0%" stop-color="#315B45" stop-opacity="0.4" />
+      <stop offset="50%" stop-color="#DDD2C1" />
+      <stop offset="100%" stop-color="#B88A3D" stop-opacity="0.3" />
     </linearGradient>
     <linearGradient id="logo-gold-light" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stopColor="#D9C18C" />
-      <stop offset="50%" stopColor="#B88A3D" />
-      <stop offset="100%" stopColor="#8C6421" />
+      <stop offset="0%" stop-color="#D9C18C" />
+      <stop offset="50%" stop-color="#B88A3D" />
+      <stop offset="100%" stop-color="#8C6421" />
     </linearGradient>
     <linearGradient id="logo-emerald-light" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stopColor="#4E8163" />
-      <stop offset="100%" stopColor="#254A35" />
+      <stop offset="0%" stop-color="#4E8163" />
+      <stop offset="100%" stop-color="#254A35" />
     </linearGradient>
     <linearGradient id="logo-amber-light" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stopColor="#C99B52" />
-      <stop offset="60%" stopColor="#A8722B" />
-      <stop offset="100%" stopColor="#7A4E15" />
+      <stop offset="0%" stop-color="#C99B52" />
+      <stop offset="60%" stop-color="#A8722B" />
+      <stop offset="100%" stop-color="#7A4E15" />
     </linearGradient>
     <filter id="shadow-light" x="-8%" y="-8%" width="116%" height="124%" filterUnits="userSpaceOnUse">
       <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#5C5245" flood-opacity="0.12" />
