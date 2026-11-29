@@ -551,7 +551,7 @@ fn main() {
 
                 if let Ok(Some(monitor)) = hud_window.primary_monitor() {
                     let screen_size = monitor.size();
-                    let hud_w = 260;
+                    let hud_w = 280;
                     let x = (screen_size.width as i32 - hud_w) / 2;
                     let y = screen_size.height as i32 - 100;
                     let _ = hud_window
