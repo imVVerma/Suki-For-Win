@@ -89,6 +89,17 @@ fun SukiKeyboardView(
                     )
                 }
                 is KeyboardState.Recording -> {
+                    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+                    val pipAlpha by infiniteTransition.animateFloat(
+                        initialValue = 0.35f,
+                        targetValue = 1.0f,
+                        animationSpec = infiniteRepeatable(
+                            animation = tween(600, easing = LinearEasing),
+                            repeatMode = RepeatMode.Reverse
+                        ),
+                        label = "pipAlpha"
+                    )
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
@@ -96,13 +107,13 @@ fun SukiKeyboardView(
                         // Terracotta live recording pip
                         Box(
                             modifier = Modifier
-                                .size(8.dp)
+                                .size(9.dp)
                                 .clip(CircleShape)
-                                .background(ColorAccentTerracotta)
+                                .background(ColorAccentTerracotta.copy(alpha = pipAlpha))
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = String.format("%02d:%02d", state.durationSeconds / 60, state.durationSeconds % 60),
+                            text = String.format(java.util.Locale.US, "%02d:%02d", state.durationSeconds / 60, state.durationSeconds % 60),
                             color = ColorTextPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold

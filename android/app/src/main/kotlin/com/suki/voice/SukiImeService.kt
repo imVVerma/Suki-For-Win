@@ -46,6 +46,9 @@ class SukiImeService : InputMethodService(), LifecycleOwner, SavedStateRegistryO
     private val keyboardState = mutableStateOf<KeyboardState>(KeyboardState.Idle)
     private val serviceScope = CoroutineScope(Dispatchers.Main)
     private var timerJob: Job? = null
+    private var recordingStartTime = 0L
+    @Volatile
+    private var latestAmplitude = 0f
 
     override fun onCreate() {
         super.onCreate()
@@ -93,26 +96,28 @@ class SukiImeService : InputMethodService(), LifecycleOwner, SavedStateRegistryO
             return
         }
 
-        var durationSec = 0
+        recordingStartTime = System.currentTimeMillis()
+        latestAmplitude = 0f
         keyboardState.value = KeyboardState.Recording(amplitude = 0f, durationSeconds = 0)
 
+        // Ticker on Main dispatcher running every 100ms
         timerJob = serviceScope.launch {
             while (isActive) {
-                delay(1000)
-                durationSec++
+                delay(100)
+                val elapsedSec = ((System.currentTimeMillis() - recordingStartTime) / 1000).toInt()
                 val current = keyboardState.value
                 if (current is KeyboardState.Recording) {
-                    keyboardState.value = current.copy(durationSeconds = durationSec)
+                    keyboardState.value = current.copy(
+                        amplitude = latestAmplitude,
+                        durationSeconds = elapsedSec
+                    )
                 }
             }
         }
 
         recorder.startRecording(
             onAmplitude = { amp ->
-                val current = keyboardState.value
-                if (current is KeyboardState.Recording) {
-                    keyboardState.value = current.copy(amplitude = amp)
-                }
+                latestAmplitude = amp
             },
             onAutoStop = {
                 serviceScope.launch {
@@ -133,8 +138,16 @@ class SukiImeService : InputMethodService(), LifecycleOwner, SavedStateRegistryO
         timerJob = null
 
         val pcmData = recorder.stopRecording()
-        val wavBytes = recorder.captureWav(pcmData)
+        if (pcmData.isEmpty()) {
+            keyboardState.value = KeyboardState.Error("No audio captured")
+            serviceScope.launch {
+                delay(1500)
+                keyboardState.value = KeyboardState.Idle
+            }
+            return
+        }
 
+        val wavBytes = recorder.captureWav(pcmData)
         keyboardState.value = KeyboardState.Processing
 
         serviceScope.launch {
@@ -147,6 +160,8 @@ class SukiImeService : InputMethodService(), LifecycleOwner, SavedStateRegistryO
             transcribeResult.fold(
                 onSuccess = { rawTranscript ->
                     if (rawTranscript.isBlank()) {
+                        keyboardState.value = KeyboardState.Error("No speech detected")
+                        delay(1500)
                         keyboardState.value = KeyboardState.Idle
                         return@launch
                     }

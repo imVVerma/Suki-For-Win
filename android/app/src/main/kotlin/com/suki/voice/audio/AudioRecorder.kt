@@ -30,6 +30,8 @@ class AudioRecorder {
     private var audioRecord: AudioRecord? = null
     private var recordingJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO)
+    private val outputStream = ByteArrayOutputStream()
+    private val streamLock = Any()
 
     @Volatile
     var isRecording = false
@@ -65,6 +67,10 @@ class AudioRecorder {
                 return
             }
 
+            synchronized(streamLock) {
+                outputStream.reset()
+            }
+
             audioRecord?.startRecording()
             isRecording = true
         } catch (e: Exception) {
@@ -74,7 +80,6 @@ class AudioRecorder {
 
         recordingJob = scope.launch {
             val audioBuffer = ByteArray(bufferSize)
-            val outputStream = ByteArrayOutputStream()
             val startTime = System.currentTimeMillis()
 
             while (isActive && isRecording) {
@@ -87,7 +92,9 @@ class AudioRecorder {
 
                 val readBytes = audioRecord?.read(audioBuffer, 0, audioBuffer.size) ?: 0
                 if (readBytes > 0) {
-                    outputStream.write(audioBuffer, 0, readBytes)
+                    synchronized(streamLock) {
+                        outputStream.write(audioBuffer, 0, readBytes)
+                    }
 
                     // Calculate peak normalized amplitude (0.0 to 1.0)
                     var maxAmplitude = 0
@@ -108,7 +115,7 @@ class AudioRecorder {
     }
 
     /**
-     * Stops audio recording and returns a valid 16 kHz Mono 16-bit RIFF/WAV byte array in memory.
+     * Stops audio recording and returns raw 16 kHz Mono 16-bit PCM byte array in memory.
      */
     fun stopRecording(): ByteArray {
         isRecording = false
@@ -121,13 +128,10 @@ class AudioRecorder {
         } catch (_: Exception) {}
         audioRecord = null
 
-        // In a live stop, we capture the recorded bytes.
-        // For thread-safe gathering, we return the encoded WAV data.
-        return lastRecordedWav
+        return synchronized(streamLock) {
+            outputStream.toByteArray()
+        }
     }
-
-    // Holds memory representation for the active capture
-    private var lastRecordedWav: ByteArray = ByteArray(0)
 
     fun captureWav(pcmData: ByteArray): ByteArray {
         val totalAudioLen = pcmData.size.toLong()

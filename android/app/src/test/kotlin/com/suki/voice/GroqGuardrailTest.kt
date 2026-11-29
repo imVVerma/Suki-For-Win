@@ -45,4 +45,21 @@ class GroqGuardrailTest {
         val formatString = String(header.sliceArray(8..11))
         assertEquals("WAVE", formatString)
     }
+
+    @Test
+    fun testCaptureWavPackaging() {
+        val recorder = com.suki.voice.audio.AudioRecorder()
+        val dummyPcm = ByteArray(3200) { 0x1A } // 100ms dummy PCM audio
+        val wav = recorder.captureWav(dummyPcm)
+
+        // Must be header (44 bytes) + PCM payload (3200 bytes)
+        assertEquals(3244, wav.size)
+        val riff = String(wav.sliceArray(0..3))
+        val wave = String(wav.sliceArray(8..11))
+        val data = String(wav.sliceArray(36..39))
+        assertEquals("RIFF", riff)
+        assertEquals("WAVE", wave)
+        assertEquals("data", data)
+        assertEquals(0x1A.toByte(), wav[44]) // First payload byte preserved
+    }
 }
