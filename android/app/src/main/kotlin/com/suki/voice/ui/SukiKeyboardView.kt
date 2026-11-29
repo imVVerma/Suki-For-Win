@@ -61,13 +61,21 @@ fun SukiKeyboardView(
     onMicClick: () -> Unit,
     onSwitchKeyboard: () -> Unit,
     onBackspace: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isDark: Boolean = true
 ) {
+    val bg = if (isDark) ColorObsidianBg else Color(0xFFF4F0E8)
+    val cardBg = if (isDark) ColorCardBg else Color(0xFFFFFFFF)
+    val textPrimary = if (isDark) ColorTextPrimary else Color(0xFF1F1B16)
+    val textSecondary = if (isDark) ColorTextSecondary else Color(0xFF756A5C)
+    val gold = if (isDark) ColorAccentGold else Color(0xFFB8860B)
+    val terracotta = if (isDark) ColorAccentTerracotta else Color(0xFFB84A28)
+
     Column(
         modifier = modifier
             .fillMaxWidth()
             .height(230.dp)
-            .background(ColorObsidianBg)
+            .background(bg)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
@@ -83,7 +91,7 @@ fun SukiKeyboardView(
                 is KeyboardState.Idle -> {
                     Text(
                         text = "Tap mic to dictate",
-                        color = ColorTextSecondary,
+                        color = textSecondary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -109,31 +117,31 @@ fun SukiKeyboardView(
                             modifier = Modifier
                                 .size(9.dp)
                                 .clip(CircleShape)
-                                .background(ColorAccentTerracotta.copy(alpha = pipAlpha))
+                                .background(terracotta.copy(alpha = pipAlpha))
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = String.format(java.util.Locale.US, "%02d:%02d", state.durationSeconds / 60, state.durationSeconds % 60),
-                            color = ColorTextPrimary,
+                            color = textPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(modifier = Modifier.width(16.dp))
                         // Waveform bars
-                        WaveformDisplay(amplitude = state.amplitude)
+                        WaveformDisplay(amplitude = state.amplitude, barColor = gold)
                     }
                 }
                 is KeyboardState.Processing -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
-                            color = ColorAccentGold,
+                            color = gold,
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = "Polishing with Groq…",
-                            color = ColorAccentGold,
+                            color = gold,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -163,7 +171,7 @@ fun SukiKeyboardView(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(ColorCardBg)
+                    .background(cardBg)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -200,7 +208,7 @@ fun SukiKeyboardView(
                     .size(68.dp)
                     .scale(scale.value)
                     .clip(CircleShape)
-                    .background(if (isRecording) ColorAccentTerracotta else ColorAccentGold)
+                    .background(if (isRecording) terracotta else gold)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -211,7 +219,7 @@ fun SukiKeyboardView(
                 Text(
                     text = if (isRecording) "◼" else "🎙",
                     fontSize = if (isRecording) 20.sp else 26.sp,
-                    color = if (isRecording) Color.White else ColorObsidianBg
+                    color = if (isRecording) Color.White else if (isDark) ColorObsidianBg else Color.White
                 )
             }
 
@@ -220,7 +228,7 @@ fun SukiKeyboardView(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(ColorCardBg)
+                    .background(cardBg)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -231,7 +239,7 @@ fun SukiKeyboardView(
                 Text(
                     text = "⌫",
                     fontSize = 18.sp,
-                    color = ColorTextPrimary
+                    color = textPrimary
                 )
             }
         }
@@ -239,7 +247,7 @@ fun SukiKeyboardView(
 }
 
 @Composable
-fun WaveformDisplay(amplitude: Float, modifier: Modifier = Modifier) {
+fun WaveformDisplay(amplitude: Float, barColor: Color = ColorAccentGold, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -259,7 +267,7 @@ fun WaveformDisplay(amplitude: Float, modifier: Modifier = Modifier) {
                     .width(3.dp)
                     .height(height.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(ColorAccentGold)
+                    .background(barColor)
             )
         }
     }

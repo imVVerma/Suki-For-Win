@@ -33,6 +33,18 @@ class PreferencesManager(context: Context) {
         private const val KEY_CUSTOM_VOCAB = "custom_vocab"
         private const val KEY_STYLE_PRESET = "style_preset"
         private const val KEY_CLEANUP_LEVEL = "cleanup_level"
+        private const val KEY_LANGUAGE = "language"
+        private const val KEY_THEME = "theme"
+        private const val KEY_RETENTION_POLICY = "retention_policy"
+        private const val KEY_FLOW_BUBBLE = "flow_bubble_enabled"
+        private const val KEY_WEEKLY_GOAL = "weekly_goal_words"
+        private const val KEY_FIRST_INSTALLED = "first_installed_time"
+    }
+
+    init {
+        if (!sharedPreferences.contains(KEY_FIRST_INSTALLED)) {
+            sharedPreferences.edit().putLong(KEY_FIRST_INSTALLED, System.currentTimeMillis()).apply()
+        }
     }
 
     fun getApiKey(): String {
@@ -65,5 +77,49 @@ class PreferencesManager(context: Context) {
 
     fun setCleanupLevel(level: String) {
         sharedPreferences.edit().putString(KEY_CLEANUP_LEVEL, level).apply()
+    }
+
+    fun getLanguage(): String {
+        return sharedPreferences.getString(KEY_LANGUAGE, "auto") ?: "auto"
+    }
+
+    fun setLanguage(lang: String) {
+        sharedPreferences.edit().putString(KEY_LANGUAGE, lang).apply()
+    }
+
+    fun getTheme(): String {
+        return sharedPreferences.getString(KEY_THEME, "dark") ?: "dark"
+    }
+
+    fun setTheme(theme: String) {
+        sharedPreferences.edit().putString(KEY_THEME, theme).apply()
+    }
+
+    fun getRetentionPolicy(): String {
+        return sharedPreferences.getString(KEY_RETENTION_POLICY, "forever") ?: "forever"
+    }
+
+    fun setRetentionPolicy(policy: String) {
+        sharedPreferences.edit().putString(KEY_RETENTION_POLICY, policy).apply()
+    }
+
+    fun isFlowBubbleEnabled(): Boolean {
+        return sharedPreferences.getBoolean(KEY_FLOW_BUBBLE, true)
+    }
+
+    fun setFlowBubbleEnabled(enabled: Boolean) {
+        sharedPreferences.edit().putBoolean(KEY_FLOW_BUBBLE, enabled).apply()
+    }
+
+    fun getWeeklyGoalWords(): Int {
+        return sharedPreferences.getInt(KEY_WEEKLY_GOAL, 5000)
+    }
+
+    fun setWeeklyGoalWords(words: Int) {
+        sharedPreferences.edit().putInt(KEY_WEEKLY_GOAL, words).apply()
+    }
+
+    fun getFirstInstalledTime(): Long {
+        return sharedPreferences.getLong(KEY_FIRST_INSTALLED, System.currentTimeMillis())
     }
 }

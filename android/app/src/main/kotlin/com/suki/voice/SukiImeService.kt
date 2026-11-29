@@ -6,10 +6,13 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -23,6 +26,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.suki.voice.api.GroqClient
 import com.suki.voice.audio.AudioRecorder
+import com.suki.voice.data.HistoryDatabase
 import com.suki.voice.data.PreferencesManager
 import com.suki.voice.ui.KeyboardState
 import com.suki.voice.ui.SukiKeyboardView
@@ -57,6 +61,7 @@ class SukiImeService : InputMethodService(), LifecycleOwner, ViewModelStoreOwner
 
     override fun onCreate() {
         super.onCreate()
+        savedStateRegistryController.performAttach()
         savedStateRegistryController.performRestore(null)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
         prefs = PreferencesManager(this)
@@ -66,19 +71,43 @@ class SukiImeService : InputMethodService(), LifecycleOwner, ViewModelStoreOwner
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
 
-        return ComposeView(this).apply {
+        window?.window?.decorView?.let { decorView ->
+            decorView.setViewTreeLifecycleOwner(this)
+            decorView.setViewTreeViewModelStoreOwner(this)
+            decorView.setViewTreeSavedStateRegistryOwner(this)
+        }
+
+        val themedContext = ContextThemeWrapper(this, R.style.Theme_SukiVoice)
+        return ComposeView(themedContext).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setViewTreeLifecycleOwner(this@SukiImeService)
             setViewTreeViewModelStoreOwner(this@SukiImeService)
             setViewTreeSavedStateRegistryOwner(this@SukiImeService)
             setContent {
-                SukiKeyboardView(
-                    state = keyboardState.value,
-                    onMicClick = { handleMicToggle() },
-                    onSwitchKeyboard = { switchToOtherKeyboard() },
-                    onBackspace = { handleBackspace() }
-                )
+                MaterialTheme {
+                    val isDark = prefs.getTheme() != "light"
+                    SukiKeyboardView(
+                        state = keyboardState.value,
+                        onMicClick = { handleMicToggle() },
+                        onSwitchKeyboard = { switchToOtherKeyboard() },
+                        onBackspace = { handleBackspace() },
+                        isDark = isDark
+                    )
+                }
             }
         }
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+    }
+
+    override fun onWindowHidden() {
+        super.onWindowHidden()
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
     }
 
     override fun onDestroy() {
@@ -161,9 +190,10 @@ class SukiImeService : InputMethodService(), LifecycleOwner, ViewModelStoreOwner
             val apiKey = prefs.getApiKey()
             val customVocab = prefs.getCustomVocab()
             val stylePreset = prefs.getStylePreset()
+            val language = prefs.getLanguage()
 
             // 1. Whisper Transcription
-            val transcribeResult = groqClient.transcribe(apiKey, wavBytes)
+            val transcribeResult = groqClient.transcribe(apiKey, wavBytes, language)
             transcribeResult.fold(
                 onSuccess = { rawTranscript ->
                     if (rawTranscript.isBlank()) {
@@ -177,7 +207,26 @@ class SukiImeService : InputMethodService(), LifecycleOwner, ViewModelStoreOwner
                     val polishResult = groqClient.polish(apiKey, rawTranscript, customVocab, stylePreset)
                     val finalOutput = polishResult.getOrDefault(rawTranscript)
 
-                    // 3. Inject text directly at cursor position
+                    // 3. Save to History unless retention policy is 'never'
+                    val retention = prefs.getRetentionPolicy()
+                    if (retention != "never") {
+                        val duration = ((System.currentTimeMillis() - recordingStartTime) / 1000).toInt()
+                        try {
+                            val historyDb = HistoryDatabase(applicationContext)
+                            historyDb.insertDictation(
+                                rawText = rawTranscript,
+                                polishedText = finalOutput,
+                                durationSec = duration,
+                                stylePreset = stylePreset,
+                                appContext = "Android App"
+                            )
+                            if (retention == "24h") {
+                                historyDb.pruneOlderThan(24 * 3600 * 1000L)
+                            }
+                        } catch (_: Exception) {}
+                    }
+
+                    // 4. Inject text directly at cursor position
                     withContext(Dispatchers.Main) {
                         currentInputConnection?.commitText(finalOutput, 1)
                         vibrateFeedback()

@@ -30,12 +30,12 @@ class GroqClient {
         private const val DELIMITER_END = "<<<RAW_TRANSCRIPT_END>>>"
     }
 
-    suspend fun transcribe(apiKey: String, wavBytes: ByteArray): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun transcribe(apiKey: String, wavBytes: ByteArray, language: String? = null): Result<String> = withContext(Dispatchers.IO) {
         if (apiKey.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("Groq API key is missing"))
         }
 
-        val requestBody = MultipartBody.Builder()
+        val builder = MultipartBody.Builder()
             .setType(MultipartBody.FORM)
             .addFormDataPart(
                 "file",
@@ -45,7 +45,12 @@ class GroqClient {
             .addFormDataPart("model", "whisper-large-v3-turbo")
             .addFormDataPart("response_format", "json")
             .addFormDataPart("temperature", "0.0")
-            .build()
+
+        if (!language.isNullOrBlank() && language != "auto") {
+            builder.addFormDataPart("language", language)
+        }
+
+        val requestBody = builder.build()
 
         val request = Request.Builder()
             .url("$BASE_URL/audio/transcriptions")
