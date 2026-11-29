@@ -155,6 +155,12 @@ fn get_api_key(store: State<'_, ApiKeyStore>) -> Result<String, String> {
 }
 
 #[tauri::command]
+async fn test_groq_api_key(api_key: String) -> Result<String, String> {
+    let count = groq::validate_api_key(&api_key).await?;
+    Ok(format!("Connected to Groq successfully ({count} models available)"))
+}
+
+#[tauri::command]
 fn list_input_devices() -> Result<Vec<String>, String> {
     audio::list_input_devices()
 }
@@ -606,6 +612,7 @@ fn main() {
             get_active_window_context,
             set_api_key,
             get_api_key,
+            test_groq_api_key,
             is_recording,
             start_recording,
             cancel_recording,

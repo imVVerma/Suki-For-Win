@@ -51,6 +51,34 @@ struct ModelData {
     active: Option<bool>,
 }
 
+/// Validate an API key by pinging Groq's /models endpoint.
+/// Returns Ok(count of models) or Err(error_message).
+pub async fn validate_api_key(api_key: &str) -> Result<usize, String> {
+    let trimmed = api_key.trim();
+    if trimmed.is_empty() {
+        return Err("API key cannot be empty.".to_string());
+    }
+    let client = &*HTTP_CLIENT;
+    let res = client
+        .get("https://api.groq.com/openai/v1/models")
+        .bearer_auth(trimmed)
+        .send()
+        .await
+        .map_err(|e| format!("Network error: {e}"))?;
+
+    if !res.status().is_success() {
+        let err_body = res.text().await.unwrap_or_default();
+        return Err(format!("Invalid API Key ({err_body})"));
+    }
+
+    let parsed: ModelsResponse = res
+        .json()
+        .await
+        .map_err(|e| format!("Could not parse Groq models response: {e}"))?;
+
+    Ok(parsed.data.len())
+}
+
 /// Dynamically discovers active chat models for the user's Groq API key,
 /// filtering out audio/embedding/guard models and prioritizing fast/versatile LLMs.
 /// Results are cached for 10 minutes to minimize network latency.

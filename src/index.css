@@ -7,6 +7,19 @@
   body {
     @apply antialiased select-none font-sans;
   }
+
+  /* Allow text selection inside transcripts, notes, code, and text blocks */
+  .select-text,
+  .selectable-text,
+  p,
+  article,
+  pre,
+  code,
+  blockquote,
+  [data-selectable="true"] {
+    user-select: text !important;
+    -webkit-user-select: text !important;
+  }
 }
 
 .suki-dashboard-dark {
