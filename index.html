@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#171512" />
     <title>Suki</title>
+    <script>
+      if (window.location.search.includes("window=hud") || window.location.hash.includes("hud")) {
+        document.documentElement.classList.add("hud-window");
+        document.documentElement.style.background = "transparent";
+      }
+    </script>
     <style>
       html, body {
         background-color: #171512;
