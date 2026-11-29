@@ -13,7 +13,10 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
@@ -31,13 +34,15 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class SukiImeService : InputMethodService(), LifecycleOwner, SavedStateRegistryOwner {
+class SukiImeService : InputMethodService(), LifecycleOwner, ViewModelStoreOwner, SavedStateRegistryOwner {
 
     private val lifecycleRegistry = LifecycleRegistry(this)
     private val savedStateRegistryController = SavedStateRegistryController.create(this)
+    private val store = ViewModelStore()
 
     override val lifecycle: Lifecycle get() = lifecycleRegistry
     override val savedStateRegistry: SavedStateRegistry get() = savedStateRegistryController.savedStateRegistry
+    override val viewModelStore: ViewModelStore get() = store
 
     private val recorder = AudioRecorder()
     private val groqClient = GroqClient()
@@ -63,6 +68,7 @@ class SukiImeService : InputMethodService(), LifecycleOwner, SavedStateRegistryO
 
         return ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@SukiImeService)
+            setViewTreeViewModelStoreOwner(this@SukiImeService)
             setViewTreeSavedStateRegistryOwner(this@SukiImeService)
             setContent {
                 SukiKeyboardView(
@@ -77,6 +83,7 @@ class SukiImeService : InputMethodService(), LifecycleOwner, SavedStateRegistryO
 
     override fun onDestroy() {
         super.onDestroy()
+        store.clear()
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
     }
 

@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        prefs = PreferencesManager(this)
+        prefs = PreferencesManager(applicationContext)
         enableEdgeToEdge()
 
         setContent {
@@ -115,10 +115,14 @@ fun SukiCompanionScreen(prefs: PreferencesManager) {
     }
 
     fun checkKeyboardEnabled(): Boolean {
-        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        val enabledMethods = imm.enabledInputMethodList
-        val myPackage = context.packageName
-        return enabledMethods.any { it.packageName == myPackage }
+        return try {
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            val enabledMethods = imm?.enabledInputMethodList ?: emptyList()
+            val myPackage = context.packageName
+            enabledMethods.any { it.packageName == myPackage }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     LaunchedEffect(Unit) {
