@@ -1,0 +1,52 @@
+name: Bug Report
+description: Report an issue or unexpected behavior in Suki for Windows
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report an issue!
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: A clear and concise description of what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: How can we reproduce this behavior?
+      placeholder: |
+        1. Press 'Ctrl+Shift+Space'
+        2. Speak in application ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What should have happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: windows_version
+    attributes:
+      label: Windows Version
+      options:
+        - Windows 11 (23H2 or newer)
+        - Windows 11 (22H2 / older)
+        - Windows 10 (22H2)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: Suki Version
+      placeholder: "e.g. v0.1.0"
+    validations:
+      required: true

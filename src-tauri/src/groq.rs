@@ -288,6 +288,7 @@ pub async fn transcribe_wav_bytes(
 }
 
 /// Step 2: Polish transcript with Groq LLMs + Custom Dictionary, Style Presets, and Transforms
+#[allow(clippy::too_many_arguments)]
 pub async fn polish_transcript(
     api_key: &str,
     raw_text: &str,

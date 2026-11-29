@@ -272,6 +272,7 @@ fn resolve_style_for_window(window_title: &str, rules: &[ToneProfileRule]) -> St
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 async fn stop_and_transcribe(
     app: tauri::AppHandle,
     recorder: State<'_, audio::AudioRecorder>,
