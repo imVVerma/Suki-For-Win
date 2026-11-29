@@ -97,6 +97,29 @@ fn make_window_non_activating(window: &WebviewWindow) {
     }
 }
 
+pub fn position_hud_window(hud_window: &WebviewWindow) {
+    #[cfg(target_os = "windows")]
+    make_window_non_activating(hud_window);
+
+    let monitor = hud_window
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| hud_window.primary_monitor().ok().flatten());
+
+    if let Some(m) = monitor {
+        let scale = m.scale_factor();
+        let mon_pos = m.position().to_logical::<f64>(scale);
+        let mon_size = m.size().to_logical::<f64>(scale);
+        let hud_w = 320.0;
+        let hud_h = 60.0;
+        let x = mon_pos.x + (mon_size.width - hud_w) / 2.0;
+        // Position comfortably 76px above the bottom of the screen (safely above 48px taskbar with 28px clearance)
+        let y = mon_pos.y + mon_size.height - hud_h - 76.0;
+        let _ = hud_window.set_position(tauri::Position::Logical(tauri::LogicalPosition { x, y }));
+    }
+}
+
 /// Reads the currently focused window title, falling back to cached external window
 #[tauri::command]
 fn get_active_window_context(window_store: State<'_, ActiveWindowStore>) -> String {
@@ -200,6 +223,7 @@ fn start_recording(
 
     if let Err(e) = recorder.start(device_name) {
         if let Some(hud) = app.get_webview_window("hud") {
+            position_hud_window(&hud);
             let _ = hud.show();
         }
         let _ = app.emit("hud-state", serde_json::json!({ "mode": "error", "message": e }));
@@ -210,6 +234,7 @@ fn start_recording(
     update_tray_recording_state(&app, true);
 
     if let Some(hud) = app.get_webview_window("hud") {
+        position_hud_window(&hud);
         let _ = hud.show();
     }
     let _ = app.emit("hud-state", serde_json::json!({ "mode": "recording" }));
@@ -546,17 +571,7 @@ fn main() {
 
             // 7. Apply Win32 non-activating styles to the HUD overlay & position bottom-center
             if let Some(hud_window) = app.get_webview_window("hud") {
-                #[cfg(target_os = "windows")]
-                make_window_non_activating(&hud_window);
-
-                if let Ok(Some(monitor)) = hud_window.primary_monitor() {
-                    let screen_size = monitor.size();
-                    let hud_w = 280;
-                    let x = (screen_size.width as i32 - hud_w) / 2;
-                    let y = screen_size.height as i32 - 100;
-                    let _ = hud_window
-                        .set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y }));
-                }
+                position_hud_window(&hud_window);
             }
 
             // 8. BUILD THE WINDOWS SYSTEM TRAY ICON & RIGHT-CLICK MENU
@@ -586,6 +601,7 @@ fn main() {
                             if hud.is_visible().unwrap_or(false) {
                                 let _ = hud.hide();
                             } else {
+                                position_hud_window(&hud);
                                 let _ = hud.show();
                             }
                         }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Sparkles, Check, X } from "lucide-react";
@@ -19,16 +19,31 @@ export default function FloatingHud() {
   const [seconds, setSeconds] = useState<number>(0);
   const [errorMessage, setErrorMessage] = useState<string>("Dictation failed");
   const [warningMessage, setWarningMessage] = useState<string>("");
+  const modeRef = useRef<HudMode>(mode);
+  modeRef.current = mode;
 
   useEffect(() => {
-    // Check initial recording state on mount
+    // Initial sync
     invoke<boolean>("is_recording")
       .then((rec) => {
         if (rec) setMode("recording");
       })
       .catch(() => {});
 
-    // Listen for state changes emitted by the Dashboard / Backend
+    // Active polling fallback to guarantee HUD stays in lockstep with the Rust audio engine
+    const pollInterval = setInterval(() => {
+      invoke<boolean>("is_recording")
+        .then((rec) => {
+          if (rec && modeRef.current !== "recording") {
+            setMode("recording");
+          } else if (!rec && modeRef.current === "recording") {
+            setMode("idle");
+          }
+        })
+        .catch(() => {});
+    }, 250);
+
+    // Listen for state changes emitted by Dashboard / Rust
     const unlistenStatePromise = listen<HudPayload>("hud-state", (event) => {
       const payload = event.payload || {};
       let nextMode: HudMode = "idle";
@@ -60,6 +75,7 @@ export default function FloatingHud() {
     });
 
     return () => {
+      clearInterval(pollInterval);
       unlistenStatePromise.then((unlisten) => unlisten());
       unlistenWarningPromise.then((unlisten) => unlisten());
     };
@@ -171,37 +187,37 @@ export default function FloatingHud() {
 
   return (
     <div
-      className="w-screen h-screen bg-transparent flex items-center justify-center select-none overflow-hidden"
+      className="w-full h-full min-w-[320px] min-h-[60px] bg-transparent flex items-center justify-center select-none overflow-hidden"
       data-tauri-drag-region
     >
       <div
-        className={`flex items-center justify-between px-3 py-1.5 rounded-full backdrop-blur-md border transition-all duration-200 ease-spring w-[252px] h-[42px] ${
+        className={`flex items-center justify-between px-3.5 py-1.5 rounded-full backdrop-blur-xl border transition-all duration-200 ease-spring w-[284px] h-[46px] shadow-pill ${
           mode === "error"
-            ? "bg-suki-surface/95 border-suki-terracotta/70 text-suki-ivory cursor-pointer shadow-pill"
+            ? "bg-[#201D19]/95 border-[#C98268]/80 text-[#F2E9DA] cursor-pointer"
             : mode === "warning"
-            ? "bg-suki-surface/95 border-suki-amber/70 text-suki-ivory cursor-pointer shadow-pill"
+            ? "bg-[#201D19]/95 border-[#D6AB68]/80 text-[#F2E9DA] cursor-pointer"
             : mode === "processing"
-            ? "bg-suki-surface/95 border-suki-amber/45 text-suki-ivory shadow-pill"
+            ? "bg-[#201D19]/95 border-[#D6AB68]/50 text-[#F2E9DA]"
             : mode === "recording"
-            ? "bg-suki-surface/95 border-suki-line/80 text-suki-ivory shadow-pill"
-            : "bg-suki-surface/95 border-suki-line/80 text-suki-ivory shadow-pill hover:bg-suki-raised/95 hover:border-suki-champagne/40 cursor-pointer"
+            ? "bg-[#201D19]/95 border-[#D6AB68]/40 text-[#F2E9DA]"
+            : "bg-[#201D19]/95 border-[#40382F]/90 text-[#F2E9DA] hover:bg-[#29241E]/95 hover:border-[#D9C18C]/50 cursor-pointer"
         }`}
         onClick={
           mode === "idle"
             ? handleStart
             : mode === "error" || mode === "warning"
-              ? () => setMode("idle")
-              : undefined
+            ? () => setMode("idle")
+            : undefined
         }
       >
         {mode === "recording" && (
           <>
-            <div className="flex w-[58px] shrink-0 items-center gap-1.5">
+            <div className="flex w-[64px] shrink-0 items-center gap-1.5">
               <span className="relative flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-suki-terracotta opacity-50"></span>
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-suki-terracotta"></span>
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#C98268] opacity-60"></span>
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#C98268]"></span>
               </span>
-              <span className="tabular-nums text-[11px] font-mono font-medium text-suki-ivory">
+              <span className="tabular-nums text-xs font-mono font-semibold text-[#F2E9DA]">
                 {seconds.toFixed(1)}s
               </span>
             </div>
@@ -210,8 +226,8 @@ export default function FloatingHud() {
               {[0.4, 0.9, 0.6, 1.0, 0.5].map((scale, idx) => (
                 <span
                   key={idx}
-                  className={`suki-wave-bar h-3 w-1 rounded-full ${
-                    idx % 2 === 0 ? "bg-suki-emerald" : "bg-suki-champagne"
+                  className={`suki-wave-bar h-3.5 w-1 rounded-full ${
+                    idx % 2 === 0 ? "bg-[#78A989]" : "bg-[#D9C18C]"
                   }`}
                   style={{
                     animationDelay: `${idx * 110}ms`,
@@ -224,16 +240,16 @@ export default function FloatingHud() {
             <div className="flex items-center gap-1.5 pl-1">
               <button
                 onClick={handleDiscard}
-                title="Discard audio (Cancel)"
-                className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-suki-terracotta/30 bg-suki-terracotta/10 text-suki-terracotta transition-all duration-200 ease-spring hover:bg-suki-terracotta/20 active:scale-[0.96]"
+                title="Discard audio (Esc)"
+                className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-[#C98268]/40 bg-[#C98268]/15 text-[#C98268] transition-all duration-200 ease-spring hover:bg-[#C98268]/30 active:scale-[0.94]"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
 
               <button
                 onClick={handleKeep}
-                title="Finish & Paste into active window (Keep)"
-                className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-suki-emerald/40 bg-suki-emeraldDeep text-suki-ivory shadow-tactile transition-all duration-200 ease-spring hover:bg-suki-emerald/30 active:scale-[0.96]"
+                title="Finish & Paste into active window (Enter)"
+                className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-[#78A989]/50 bg-[#315B45] text-[#F2E9DA] shadow-tactile transition-all duration-200 ease-spring hover:bg-[#78A989]/40 active:scale-[0.94]"
               >
                 <Check className="h-4 w-4 stroke-[2.8]" />
               </button>
@@ -243,38 +259,38 @@ export default function FloatingHud() {
 
         {mode === "processing" && (
           <div className="flex items-center justify-center w-full gap-2">
-            <Sparkles className="h-4 w-4 animate-pulse text-suki-amber" />
-            <span className="text-xs font-medium text-suki-amber">
+            <Sparkles className="h-4 w-4 animate-pulse text-[#D6AB68]" />
+            <span className="text-xs font-medium text-[#D6AB68]">
               Polishing thought...
             </span>
           </div>
         )}
 
         {mode === "warning" && (
-          <div className="flex w-full items-center justify-between px-2 gap-1.5 overflow-hidden" title={warningMessage}>
-            <span className="truncate text-[11px] font-medium text-suki-amber">
+          <div className="flex w-full items-center justify-between px-1 gap-1.5 overflow-hidden" title={warningMessage}>
+            <span className="truncate text-[11px] font-medium text-[#D6AB68]">
               {warningMessage || "Warning"}
             </span>
-            <X className="h-3.5 w-3.5 shrink-0 text-suki-muted" />
+            <X className="h-3.5 w-3.5 shrink-0 text-[#948978]" />
           </div>
         )}
 
         {mode === "error" && (
-          <div className="flex w-full items-center justify-between px-2 gap-1.5 overflow-hidden" title={errorMessage}>
-            <span className="truncate text-[11px] font-medium text-suki-terracotta">
+          <div className="flex w-full items-center justify-between px-1 gap-1.5 overflow-hidden" title={errorMessage}>
+            <span className="truncate text-[11px] font-medium text-[#C98268]">
               {errorMessage}
             </span>
-            <X className="h-3.5 w-3.5 shrink-0 text-suki-muted" />
+            <X className="h-3.5 w-3.5 shrink-0 text-[#948978]" />
           </div>
         )}
 
         {mode === "idle" && (
-          <div className="flex w-full items-center justify-between px-2">
+          <div className="flex w-full items-center justify-between px-1">
             <div className="flex items-center gap-2">
-              <SukiLogo size={16} />
-              <span className="text-xs font-medium text-suki-sand">Click to dictate</span>
+              <SukiLogo size={18} />
+              <span className="text-xs font-medium text-[#C8BBA7]">Click to dictate</span>
             </div>
-            <span className="rounded-md bg-suki-raised/80 px-1.5 py-0.5 font-mono text-[10px] text-suki-champagne">
+            <span className="rounded-md bg-[#29241E] px-2 py-0.5 font-mono text-[10px] text-[#D9C18C] border border-[#40382F]/70">
               Ready
             </span>
           </div>

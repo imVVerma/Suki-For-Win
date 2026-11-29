@@ -67,13 +67,18 @@ class RootErrorBoundary extends Component<
   }
 }
 
-let isHud = false;
-try {
-  const currentWindow = getCurrentWebviewWindow();
-  isHud = currentWindow?.label === "hud";
-} catch (err) {
-  console.warn("Could not determine window label, defaulting to main dashboard:", err);
-}
+const isHud =
+  window.location.search.includes("window=hud") ||
+  window.location.hash.includes("hud") ||
+  (() => {
+    try {
+      const currentWindow = getCurrentWebviewWindow();
+      return currentWindow?.label === "hud";
+    } catch (err) {
+      console.warn("Could not determine window label, defaulting to main dashboard:", err);
+      return false;
+    }
+  })();
 
 if (isHud) {
   document.documentElement.classList.add("hud-window");
