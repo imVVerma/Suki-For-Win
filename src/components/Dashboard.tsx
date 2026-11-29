@@ -257,10 +257,20 @@ export default function Dashboard() {
     refreshInputDevices();
   }, []);
 
-  // Listen to HUD events
+  // Listen to HUD events & sync recording state across windows
   useEffect(() => {
     const unlistenRecorded = listen<DictationEntry>("dictation-recorded", (event) => {
       setEntries((prev) => [event.payload, ...prev]);
+    });
+
+    const unlistenHudState = listen<any>("hud-state", (event) => {
+      const mode = event.payload?.mode;
+      const rec = event.payload?.isRecording;
+      if (mode === "recording" || rec === true) {
+        setIsRecording(true);
+      } else if (mode === "idle" || mode === "error" || rec === false) {
+        setIsRecording(false);
+      }
     });
 
     const unlistenWarning = listen<any>("hud-warning", (event) => {
@@ -279,8 +289,21 @@ export default function Dashboard() {
       }
     });
 
+    // Active polling and focus listener to ensure Dashboard never gets desynced from Rust engine
+    const syncRecordingState = () => {
+      invoke<boolean>("is_recording")
+        .then((rec) => setIsRecording(Boolean(rec)))
+        .catch(() => {});
+    };
+    syncRecordingState();
+    window.addEventListener("focus", syncRecordingState);
+    const syncInterval = setInterval(syncRecordingState, 500);
+
     return () => {
+      clearInterval(syncInterval);
+      window.removeEventListener("focus", syncRecordingState);
       unlistenRecorded.then((fn) => fn());
+      unlistenHudState.then((fn) => fn());
       unlistenWarning.then((fn) => fn());
     };
   }, []);

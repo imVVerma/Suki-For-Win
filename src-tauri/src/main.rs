@@ -296,6 +296,99 @@ fn resolve_style_for_window(window_title: &str, rules: &[ToneProfileRule]) -> St
     "Use clean, natural punctuation and clear formatting suited to the active window.".to_string()
 }
 
+pub const KNOWN_HALLUCINATIONS: &[&str] = &[
+    "thank you",
+    "thank you.",
+    "thank you very much.",
+    "thank you very much",
+    "thank you so much.",
+    "thank you so much",
+    "thanks for watching",
+    "thanks for watching!",
+    "thanks for watching.",
+    "thanks for listening",
+    "thanks for listening.",
+    "thank you for listening.",
+    "thank you for listening",
+    "please subscribe",
+    "subscribe to my channel",
+    "subscribe",
+    "subtitles by",
+    "translated by",
+    "amara org",
+    "you",
+    "bye",
+    "bye bye",
+    "bye.",
+    "good night",
+    "the end",
+    "peace",
+    "see you next time",
+    "see you later",
+    "see you in the next video",
+    "like and subscribe",
+    "music",
+    "applause",
+    "laughter",
+    "silence",
+];
+
+pub fn is_hallucinated_or_empty(text: &str) -> bool {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return true;
+    }
+
+    // Bracketed audio tags emitted by Whisper (e.g. [Music], [Applause], (Silence))
+    if (trimmed.starts_with('[') && trimmed.ends_with(']'))
+        || (trimmed.starts_with('(') && trimmed.ends_with(')'))
+    {
+        return true;
+    }
+
+    // Must have at least 2 alphanumeric characters to be speech
+    let alphanumeric_count = trimmed.chars().filter(|c| c.is_alphanumeric()).count();
+    if alphanumeric_count < 2 {
+        return true;
+    }
+
+    // Normalized lowercase alphanumeric with single spaces
+    let clean = trimmed
+        .to_lowercase()
+        .chars()
+        .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    if clean.is_empty() {
+        return true;
+    }
+
+    for &h in KNOWN_HALLUCINATIONS {
+        let clean_h = h
+            .to_lowercase()
+            .chars()
+            .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+            .collect::<String>()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+
+        if clean == clean_h
+            || clean.starts_with(&format!("{clean_h} "))
+            || clean.contains("amara org")
+            || clean.contains("subtitles by")
+            || clean.contains("translated by")
+        {
+            return true;
+        }
+    }
+
+    false
+}
+
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 async fn stop_and_transcribe(
@@ -314,6 +407,25 @@ async fn stop_and_transcribe(
     dont_log_keywords: Option<Vec<String>>,
     send_window_title: Option<bool>,
 ) -> Result<db::DictationEntry, String> {
+    // 0. Safety check: If audio engine is not recording (e.g., stopped from HUD or double clicked),
+    // safely return idle state without throwing an unhandled error or resetting UI.
+    if !recorder.is_recording() {
+        update_tray_recording_state(&app, false);
+        if let Some(hud) = app.get_webview_window("hud") {
+            let _ = hud.hide();
+        }
+        let _ = app.emit("hud-state", serde_json::json!({ "mode": "idle" }));
+        return Ok(db::DictationEntry {
+            id: 0,
+            timestamp: "Just now".to_string(),
+            raw_text: String::new(),
+            polished_text: String::new(),
+            active_app: "Idle".to_string(),
+            duration_sec: 0.0,
+            word_count: 0,
+        });
+    }
+
     // 1. Resolve API key from argument or stored state
     let effective_key = match api_key.filter(|k| !k.trim().is_empty()) {
         Some(k) => k,
@@ -372,6 +484,27 @@ async fn stop_and_transcribe(
     })?;
     update_tray_recording_state(&app, false);
 
+    // Filter 1: Very short accidental trigger (< 0.35s)
+    if duration_sec < 0.35 {
+        if let Some(hud) = app.get_webview_window("hud") {
+            let _ = hud.hide();
+        }
+        let _ = app.emit("hud-state", serde_json::json!({ "mode": "idle" }));
+        let _ = app.emit(
+            "hud-warning",
+            serde_json::json!({ "message": "Recording too short (< 0.35s). Ignored." }),
+        );
+        return Ok(db::DictationEntry {
+            id: 0,
+            timestamp: "Just now".to_string(),
+            raw_text: String::new(),
+            polished_text: String::new(),
+            active_app,
+            duration_sec,
+            word_count: 0,
+        });
+    }
+
     // 5. Transcribe with Whisper-Large-V3-Turbo (with acoustic prompt bias and optional language pinning) & Polish with LLM
     let raw_text = match groq::transcribe_wav_bytes(&effective_key, wav_bytes, &vocab_str, language).await {
         Ok(t) => t,
@@ -380,6 +513,27 @@ async fn stop_and_transcribe(
             return Err(e);
         }
     };
+
+    // Filter 2: Whisper silence hallucination filter (discards phantom speech when silent)
+    if is_hallucinated_or_empty(&raw_text) {
+        if let Some(hud) = app.get_webview_window("hud") {
+            let _ = hud.hide();
+        }
+        let _ = app.emit("hud-state", serde_json::json!({ "mode": "idle" }));
+        let _ = app.emit(
+            "hud-warning",
+            serde_json::json!({ "message": "No speech detected (silence ignored)." }),
+        );
+        return Ok(db::DictationEntry {
+            id: 0,
+            timestamp: "Just now".to_string(),
+            raw_text: String::new(),
+            polished_text: String::new(),
+            active_app,
+            duration_sec,
+            word_count: 0,
+        });
+    }
 
     let polished_text = match groq::polish_transcript(
         &effective_key,
@@ -667,5 +821,32 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("Error while running Suki-Win");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_hallucination_filter() {
+        assert!(is_hallucinated_or_empty(""));
+        assert!(is_hallucinated_or_empty("   "));
+        assert!(is_hallucinated_or_empty("."));
+        assert!(is_hallucinated_or_empty("..."));
+        assert!(is_hallucinated_or_empty("[Music]"));
+        assert!(is_hallucinated_or_empty("(applause)"));
+        assert!(is_hallucinated_or_empty("Thank you."));
+        assert!(is_hallucinated_or_empty("Thank you very much."));
+        assert!(is_hallucinated_or_empty("Thanks for watching!"));
+        assert!(is_hallucinated_or_empty("Thanks for watching."));
+        assert!(is_hallucinated_or_empty("Please subscribe"));
+        assert!(is_hallucinated_or_empty("Subtitles by the Amara.org community"));
+        assert!(is_hallucinated_or_empty("Bye."));
+
+        // Valid speech must not be filtered
+        assert!(!is_hallucinated_or_empty("Hello world"));
+        assert!(!is_hallucinated_or_empty("Let's review the code for tomorrow's meeting."));
+        assert!(!is_hallucinated_or_empty("Fix the bug in the database query."));
+    }
 }
 
